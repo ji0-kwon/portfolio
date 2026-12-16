@@ -1,0 +1,19 @@
+# 원본 자료와 제출용 문서는 인터넷에 올리지 않는다
+# (맥은 한글 폴더 이름을 두 가지 방식으로 저장해서 둘 다 적음)
+자료/
+자료/
+제출/
+제출/
+
+# 비밀 값(키·토큰)
+.env*
+
+# 자동으로 생기는 파일
+.DS_Store
+node_modules/
+.next/
+out/
+.vercel/
+*.tsbuildinfo
+next-env.d.ts
+.claude/settings.local.json
