@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { activeSection, headerTone } from '@/lib/sections'
+import { seaEdge } from '@/lib/scene'
 
 const LINKS = [
   { id: 'about', label: 'About' },
@@ -23,14 +24,13 @@ export default function Header() {
         const el = document.getElementById(id)
         return el ? [{ id, top: el.getBoundingClientRect().top + window.scrollY }] : []
       })
-      // 바다가 끝나는 곳: 바다 구간의 끝, 또는 그보다 먼저 올라온 모래(해변)의 윗선
+      // 바다가 끝나는 곳: 장면 안에서 모래가 올라온 윗선 (장면 계산과 같은 식을 써서 한 박자 늦지 않게)
       const sea = document.getElementById('top')
-      const shore = document.querySelector<HTMLElement>('.shore')
-      const seaBottom = Math.min(
-        sea ? sea.getBoundingClientRect().bottom + window.scrollY : 0,
-        shore ? shore.getBoundingClientRect().top + window.scrollY : Infinity,
-      )
-      setActive(activeSection(tops, window.scrollY, headerH))
+      const seaBottom = sea
+        ? seaEdge(sea.getBoundingClientRect().top + window.scrollY, sea.offsetHeight, window.innerHeight, window.scrollY)
+        : 0
+      const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2
+      setActive(activeSection(tops, window.scrollY, headerH, atBottom))
       setTone(headerTone(window.scrollY, seaBottom, headerH))
     }
     const schedule = () => {

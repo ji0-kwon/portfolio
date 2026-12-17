@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { valueAt, progressOf, sceneAt } from './scene'
+import { valueAt, progressOf, sceneAt, seaEdge } from './scene'
 
 describe('valueAt', () => {
   it('키프레임 사이는 직선', () => expect(valueAt([[0, 0], [1, 100]], 0.25)).toBe(25))
@@ -36,4 +36,12 @@ describe('sceneAt', () => {
     expect(sceneAt(-0.2)).toEqual(sceneAt(0))
     expect(sceneAt(1.3)).toEqual(sceneAt(1))
   })
+})
+
+describe('seaEdge (모래가 시작되는 위치)', () => {
+  it('처음에는 화면 아래 끝', () => expect(seaEdge(0, 3600, 900, 0)).toBe(900))
+  it('모래가 올라오는 중에는 화면 안', () => expect(seaEdge(0, 3600, 900, 2565)).toBeCloseTo(2565 + 225))
+  it('장면 끝에서는 화면 맨 위', () => expect(seaEdge(0, 3600, 900, 2700)).toBe(2700))
+  it('장면이 지나가도 그 자리에 머문다', () => expect(seaEdge(0, 3600, 900, 3200)).toBe(2700))
+  it('움직임 줄이기(구간이 화면 하나)면 구간 끝', () => expect(seaEdge(0, 900, 900, 0)).toBe(900))
 })

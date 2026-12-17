@@ -1,7 +1,11 @@
 export type SectionTop = { id: string; top: number }
 
-/** 메뉴 바로 아래 선(y + headerH)을 지난 구간 중 마지막 것이 지금 구간이다. */
-export function activeSection(tops: SectionTop[], y: number, headerH: number): string {
+/**
+ * 메뉴 바로 아래 선(y + headerH)을 지난 구간 중 마지막 것이 지금 구간이다.
+ * 페이지 맨 아래에 닿으면(atBottom) 짧은 마지막 구간도 지금 구간으로 본다.
+ */
+export function activeSection(tops: SectionTop[], y: number, headerH: number, atBottom = false): string {
+  if (atBottom && tops.length) return tops[tops.length - 1].id
   let current = tops[0]?.id ?? ''
   for (const s of tops) {
     if (s.top <= y + headerH) current = s.id

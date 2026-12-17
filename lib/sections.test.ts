@@ -8,6 +8,8 @@ describe('activeSection', () => {
   it('구간 시작선이 메뉴 아래에 닿으면 그 구간', () => expect(activeSection(tops, 4400 - 64, 64)).toBe('projects'))
   it('닿기 직전에는 이전 구간', () => expect(activeSection(tops, 4400 - 65, 64)).toBe('about'))
   it('끝을 넘어도 마지막 구간', () => expect(activeSection(tops, 99999, 64)).toBe('contact'))
+  it('페이지 맨 아래에 닿으면 마지막 구간 (짧은 Contact도 표시)', () => expect(activeSection(tops, 4336, 64, true)).toBe('contact'))
+  it('맨 아래가 아니면 원래대로', () => expect(activeSection(tops, 4336, 64, false)).toBe('projects'))
 })
 
 describe('headerTone', () => {

@@ -58,3 +58,14 @@ export function sceneAt(p: number): Scene {
   }
   return scene
 }
+
+/**
+ * 모래(해변)가 시작되는 페이지 위치. 메뉴 색을 바꾸는 기준선이다.
+ * 장면 무대는 구간 안에서 화면에 붙어 있으므로, 무대 윗선 + 모래가 올라온 정도로 계산한다.
+ */
+export function seaEdge(sectionTop: number, sectionHeight: number, viewportH: number, y: number): number {
+  const sectionBottom = sectionTop + sectionHeight
+  const stageTop = Math.min(Math.max(y, sectionTop), Math.max(sectionTop, sectionBottom - viewportH))
+  const p = progressOf(sectionTop, sectionHeight, viewportH, y)
+  return Math.min(sectionBottom, stageTop + (sceneAt(p).shoreY / 100) * viewportH)
+}

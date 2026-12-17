@@ -133,6 +133,18 @@ a {
   outline-color: var(--board);
 }
 
+/* 파도(모래색)가 메뉴 밑을 지나가도 글자가 보이도록 바다색 바탕을 깐다 */
+.header-sea .logo,
+.header-sea .menu a:not([aria-current='true']) {
+  background: var(--sea);
+}
+
+.header-sea .logo {
+  padding-inline: 12px;
+  margin-left: -12px;
+  border-radius: 999px;
+}
+
 .header-sand {
   background: var(--sand);
   color: var(--sea);
@@ -254,7 +266,8 @@ a {
 /* 해변: 아래에서 올라와 화면을 덮는다 */
 .shore {
   background: var(--sand);
-  transform: translateY(calc(var(--shore) * 1%));
+  /* 물결 윗부분(40px)까지 화면 밖에서 시작한다 */
+  transform: translateY(calc(var(--shore) * 1% + var(--shore) * 0.4px));
   will-change: transform;
 }
 
@@ -325,12 +338,13 @@ a {
 }
 
 /* ── 해변 구간 ── */
+/* 구간 사이 여백(160/96)을 위아래 반씩 나눠, 메뉴로 이동했을 때도 제목 위에 틈이 남게 한다 */
 .beach {
-  padding-block: var(--section-gap);
+  padding-block: calc(var(--section-gap) / 2);
 }
 
-.beach + .beach {
-  padding-top: 0;
+.beach:last-child {
+  padding-bottom: var(--section-gap);
 }
 
 .about {
