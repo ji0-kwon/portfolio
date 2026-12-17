@@ -1,0 +1,39 @@
+import { describe, it, expect } from 'vitest'
+import { valueAt, progressOf, sceneAt } from './scene'
+
+describe('valueAt', () => {
+  it('키프레임 사이는 직선', () => expect(valueAt([[0, 0], [1, 100]], 0.25)).toBe(25))
+  it('범위 밖은 끝값', () => {
+    expect(valueAt([[0.2, 5], [1, 9]], 0)).toBe(5)
+    expect(valueAt([[0, 5], [0.8, 9]], 1)).toBe(9)
+  })
+})
+
+describe('progressOf', () => {
+  it('구간 시작에서 0, 끝에서 1', () => {
+    expect(progressOf(0, 3600, 900, 0)).toBe(0)
+    expect(progressOf(0, 3600, 900, 2700)).toBe(1)
+    expect(progressOf(0, 3600, 900, 1350)).toBe(0.5)
+  })
+  it('튕겨서 범위를 벗어나도 0~1', () => {
+    expect(progressOf(0, 3600, 900, -80)).toBe(0)
+    expect(progressOf(0, 3600, 900, 5000)).toBe(1)
+  })
+})
+
+describe('sceneAt', () => {
+  it('처음: 첫 문장이 보이고 서퍼는 해변 가까이', () => {
+    expect(sceneAt(0)).toMatchObject({ line1: 1, line2: 0, surferX: 70, surferY: 68, surferOpacity: 1, waveOpacity: 0, shoreY: 100 })
+  })
+  it('넘어짐: 서퍼가 사라지고 파도가 덮는다', () => {
+    expect(sceneAt(0.45)).toMatchObject({ surferOpacity: 0, waveOpacity: 1 })
+  })
+  it('다시 일어섬: 둘째 문장과 서퍼가 보인다', () => {
+    expect(sceneAt(0.75)).toMatchObject({ line1: 0, line2: 1, surferOpacity: 1 })
+  })
+  it('끝: 모래가 화면을 다 덮는다', () => expect(sceneAt(1).shoreY).toBe(0))
+  it('범위 밖은 처음/끝 모습', () => {
+    expect(sceneAt(-0.2)).toEqual(sceneAt(0))
+    expect(sceneAt(1.3)).toEqual(sceneAt(1))
+  })
+})

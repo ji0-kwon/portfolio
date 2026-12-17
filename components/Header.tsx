@@ -23,8 +23,13 @@ export default function Header() {
         const el = document.getElementById(id)
         return el ? [{ id, top: el.getBoundingClientRect().top + window.scrollY }] : []
       })
+      // 바다가 끝나는 곳: 바다 구간의 끝, 또는 그보다 먼저 올라온 모래(해변)의 윗선
       const sea = document.getElementById('top')
-      const seaBottom = sea ? sea.getBoundingClientRect().bottom + window.scrollY : 0
+      const shore = document.querySelector<HTMLElement>('.shore')
+      const seaBottom = Math.min(
+        sea ? sea.getBoundingClientRect().bottom + window.scrollY : 0,
+        shore ? shore.getBoundingClientRect().top + window.scrollY : Infinity,
+      )
       setActive(activeSection(tops, window.scrollY, headerH))
       setTone(headerTone(window.scrollY, seaBottom, headerH))
     }
