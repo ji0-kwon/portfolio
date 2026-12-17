@@ -1,0 +1,43 @@
+/** 장면 루프가 쓰는 작은 계산들. 브라우저 없이 시험할 수 있게 순수 함수로 둔다. */
+
+export const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
+
+/** 현재 값이 목표를 지수적으로 따라간다. rate가 클수록 빨리 붙는다 (마우스 휠의 계단을 부드럽게). */
+export function approach(cur: number, goal: number, dt: number, rate = 5): number {
+  return cur + (goal - cur) * (1 - Math.exp(-dt * rate))
+}
+
+/** 터치 화면이거나 짧은 쪽이 600px 미만이면 휴대폰으로 보고 가볍게 그린다. */
+export function isPhone(width: number, height: number, coarse: boolean): boolean {
+  return coarse || Math.min(width, height) < 600
+}
+
+/** 캔버스 선명도(화면 픽셀 배수). 수채화라 휴대폰은 1배로도 충분하다. */
+export function renderScale({ dpr, width, phone }: { dpr: number; width: number; phone: boolean }): number {
+  return phone ? Math.min(dpr, 1) : Math.min(dpr, 1.5, 1800 / width)
+}
+
+/** 이번 프레임에 바다를 다시 그릴지. 휴대폰은 쉬는 동안 1초에 30번만 그린다. */
+export function frameDue(now: number, last: number, busy: boolean, phone: boolean): boolean {
+  return busy || !phone || now - last >= 33
+}
+
+/** 파도가 밀려오는 방향 (오른쪽 아래, 바다 그림의 물결 기울기와 같다). 화면 높이 단위 좌표에서 쓴다. */
+export const WAVE_DIR: [number, number] = [2 / Math.sqrt(5), 1 / Math.sqrt(5)]
+/** 파도 앞선부터 꼬리까지의 길이 (화면 높이 단위) */
+export const WAVE_LENGTH = 0.9
+
+/** 화면에서 파도 방향으로 가장 먼 점(오른쪽 아래 모서리)까지의 거리 */
+const reach = (aspect: number) => aspect * WAVE_DIR[0] + WAVE_DIR[1]
+
+/** 파도 진행(0~1) → 앞선 위치. 0이면 화면 밖 왼쪽 위, 1이면 꼬리까지 오른쪽 아래 밖으로 나간다. */
+export function waveFront(w: number, aspect: number): number {
+  const from = -0.45
+  return from + (reach(aspect) + WAVE_LENGTH - from) * w
+}
+
+/** 파도가 화면 비율 위치 (x, y)를 덮은 정도 0~1. 앞선이 닿기 조금 전부터 덮이기 시작한다. */
+export function coverage(x: number, y: number, front: number, aspect: number): number {
+  const q = x * aspect * WAVE_DIR[0] + y * WAVE_DIR[1]
+  return clamp01((front - q + 0.03) / 0.12)
+}

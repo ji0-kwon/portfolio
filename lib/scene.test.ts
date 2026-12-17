@@ -22,16 +22,19 @@ describe('progressOf', () => {
 })
 
 describe('sceneAt', () => {
-  it('처음: 첫 문장이 보이고 서퍼는 해변 가까이', () => {
-    expect(sceneAt(0)).toMatchObject({ line1: 1, line2: 0, surferX: 70, surferY: 68, surferRot: 0, surferOpacity: 1, waveOpacity: 0, shoreY: 100 })
+  it('처음: 이름·키워드·소개가 보이고, 엎드린 서퍼가 해변 가까이', () => {
+    expect(sceneAt(0)).toMatchObject({ first: 1, keywords: 1, meanings: 0, paddle: 1, ride: 0, wave: 0, surferX: 70, surferY: 68, shoreY: 100 })
   })
-  it('넘어짐: 서퍼가 사라지고 파도가 덮는다', () => {
-    expect(sceneAt(0.45)).toMatchObject({ surferOpacity: 0, waveOpacity: 1 })
+  it('파도 중: 글이 사라지고 파도가 밀려오는 중', () => {
+    const s = sceneAt(0.35)
+    expect(s.keywords).toBe(0)
+    expect(s.wave).toBeGreaterThan(0)
+    expect(s.wave).toBeLessThan(1)
   })
-  it('다시 일어섬: 둘째 문장과 서퍼가 보인다', () => {
-    expect(sceneAt(0.75)).toMatchObject({ line1: 0, line2: 1, surferOpacity: 1 })
+  it('두 번째 문구: 같은 자리에 키워드와 뜻, 서서 타는 서퍼', () => {
+    expect(sceneAt(0.68)).toMatchObject({ first: 0, keywords: 1, meanings: 1, ride: 1, wave: 1 })
   })
-  it('끝: 모래가 화면을 다 덮는다', () => expect(sceneAt(1).shoreY).toBe(0))
+  it('끝: 해변이 화면을 다 덮고 글은 없다', () => expect(sceneAt(1)).toMatchObject({ shoreY: 0, meanings: 0, keywords: 0 }))
   it('범위 밖은 처음/끝 모습', () => {
     expect(sceneAt(-0.2)).toEqual(sceneAt(0))
     expect(sceneAt(1.3)).toEqual(sceneAt(1))
