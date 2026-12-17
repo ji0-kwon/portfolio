@@ -177,8 +177,11 @@ a {
   min-height: 44px;
   padding-inline: 16px;
   border-radius: 999px;
-  font-size: 15px;
-  font-weight: 500;
+  /* 메뉴는 큰 키워드와 같은 Instrument Serif 기울임 (2026-12-17 지영님 결정). 획이 가늘어 Pretendard보다 크게 쓴다 */
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 19px;
+  font-weight: 400;
   text-decoration: none;
   transition: background-color 0.2s ease;
 }
@@ -195,7 +198,7 @@ a {
 
   .menu a {
     padding-inline: 10px;
-    font-size: 14px;
+    font-size: 17px;
   }
 }
 

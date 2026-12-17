@@ -48,7 +48,7 @@
 - 두 글꼴 모두 무료로 웹에 쓸 수 있어요(OFL).
 - Instrument Serif에는 한글이 없고 굵은 글꼴도 없어요. 영어 제목은 굵기 대신 **크기**로 힘을 줘요.
 - 그래서 굵게 쓰는 로고 portfolio는 Pretendard 700으로 써요.
-- 메뉴(About · Projects · Contact)의 글꼴은 틀을 만든 뒤 두 글꼴을 화면에서 비교해 정해요.
+- 메뉴(About · Projects · Contact)는 **Instrument Serif 기울임**으로 써요 (2026-12-17 두 글꼴을 화면에서 비교해 정함). 획이 가늘어서 PC 19px, 휴대폰 17px로 써요.
 
 ## 4. 글자 크기 단계
 
