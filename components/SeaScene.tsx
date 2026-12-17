@@ -4,6 +4,9 @@ import { useEffect, useRef, type CSSProperties } from 'react'
 import { progressOf, sceneAt, type Scene } from '@/lib/scene'
 import { approach, coverage, frameDue, isPhone, renderScale, waveFront } from '@/lib/motion'
 import { createSea, type SeaGl } from '@/lib/seaGl'
+import { emit, ringStrength, stepDrops, wakePower, type Drop } from '@/lib/wake'
+import { edgeMask } from '@/lib/foam'
+import { drawWake, fitCanvas, FOAM_HEIGHT, makeDot, paintFoam } from '@/lib/sceneCanvas'
 import { hero } from '@/lib/hero'
 
 /** 장면 값 → CSS 변수. 파도(wave)는 캔버스가 그려서 CSS 변수가 없다 */
@@ -40,18 +43,28 @@ function varsOf(scene: Scene, extra: Extra): Record<string, string> {
 
 const REST: Extra = { cover: 0, bx: 0, by: 0, br: 0 }
 
+/** 해변 층 윗부분을 물결 모양으로 가리는 마스크 (물결선 위로는 바다가 보인다) */
+const SHORE_MASK = `url("${edgeMask()}")`
+
+/** CSS의 서퍼 폭 clamp와 같은 계산 (물자국을 보드 꼬리에서 뿌리려고) */
+const fluid = (vw: number, min: number, max: number) => Math.min(max, Math.max(min, min + ((max - min) * (vw - 390)) / 1050))
+
 export default function SeaScene() {
   const sectionRef = useRef<HTMLElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const seaImgRef = useRef<HTMLImageElement>(null)
   const glRef = useRef<HTMLCanvasElement>(null)
+  const wakeRef = useRef<HTMLCanvasElement>(null)
+  const foamRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
     const section = sectionRef.current
     const stage = stageRef.current
     const seaImg = seaImgRef.current
     const glCanvas = glRef.current
-    if (!section || !stage || !seaImg || !glCanvas) return
+    const wakeCanvas = wakeRef.current
+    const foamCanvas = foamRef.current
+    if (!section || !stage || !seaImg || !glCanvas || !wakeCanvas || !foamCanvas) return
 
     const still = window.matchMedia('(prefers-reduced-motion: reduce)')
     const coarse = window.matchMedia('(pointer: coarse)')
@@ -71,6 +84,14 @@ export default function SeaScene() {
     let vh = 1
     let phone = false
     let scale = 1
+    // 물자국: 스크롤로 서퍼가 움직일 때만 생긴다
+    const dot = makeDot()
+    let drops: Drop[] = []
+    let power = 0
+    let carry = 0
+    let prevX = -1
+    let prevY = -1
+    let wakeDirty = false
 
     const apply = (vars: Record<string, string>) => {
       for (const name in vars) stage.style.setProperty(name, vars[name])
@@ -84,6 +105,10 @@ export default function SeaScene() {
       phone = isPhone(window.innerWidth, window.innerHeight, coarse.matches)
       scale = renderScale({ dpr: window.devicePixelRatio || 1, width: vw, phone })
       sea?.resize(Math.round(vw * scale), Math.round(vh * scale))
+      const flat = phone ? 1 : Math.min(window.devicePixelRatio || 1, 2)
+      fitCanvas(wakeCanvas, vw, vh, flat)
+      fitCanvas(foamCanvas, vw, vh * FOAM_HEIGHT, flat)
+      paintFoam(foamCanvas, vw, vh, phone ? 500 : 1400, dot)
     }
 
     const goal = () => progressOf(top, height, window.innerHeight, window.scrollY)
@@ -102,17 +127,54 @@ export default function SeaScene() {
       const front = waveFront(scene.wave, aspect)
       const T = now / 1000
       const stroke = Math.sin(T * 2.6)
-      apply(
-        varsOf(scene, {
-          cover: coverage(scene.surferX / 100, scene.surferY / 100, front, aspect),
-          bx: stroke * 4,
-          by: Math.sin(T * 1.5) * 4,
-          br: stroke * 1.2,
-        }),
-      )
+      const cover = coverage(scene.surferX / 100, scene.surferY / 100, front, aspect)
+      apply(varsOf(scene, { cover, bx: stroke * 4, by: Math.sin(T * 1.5) * 4, br: stroke * 1.2 }))
+      const due = frameDue(now, lastDraw, busy, phone)
+
+      // 물자국: 출렁임은 빼고 스크롤로 움직인 속도만 본다 (가만히 있으면 생기지 않는다)
+      const paddleOn = scene.paddle * (1 - cover)
+      const x = (scene.surferX / 100) * vw
+      const y = (scene.surferY / 100) * vh
+      const speed = prevX < 0 ? 0 : Math.hypot(x - prevX, y - prevY) / dt
+      prevX = x
+      prevY = y
+      power = wakePower(power, speed, vw, dt)
+      const riding = scene.ride > 0.3
+      const sw = riding ? fluid(vw, 110, 230) : fluid(vw, 100, 210)
+      if ((paddleOn > 0.3 || riding) && cur < 0.78) {
+        const r = emit(carry, power, dt)
+        carry = r.carry
+        // 보드 꼬리: 엎드린 서퍼는 오른쪽 아래, 서서 타는 서퍼는 왼쪽 위
+        const tx = x + (riding ? -0.38 : 0.4) * sw
+        const ty = y + (riding ? -0.08 : 0.16) * sw
+        for (let i = 0; i < r.count; i++) {
+          for (const side of [-1, 1]) {
+            drops.push({
+              x: tx + (Math.random() - 0.5) * 8,
+              y: ty + side * sw * 0.035 + (Math.random() - 0.5) * 6,
+              vx: vw * 0.035 + (Math.random() - 0.5) * 14,
+              vy: vh * 0.02 + side * sw * 0.09 + (Math.random() - 0.5) * 10,
+              age: 0,
+              life: 1.1 + Math.random() * 0.9,
+              size: 3 + Math.random() * 7,
+            })
+          }
+        }
+      }
+      drops = stepDrops(drops, dt, phone ? 120 : 300)
+      const ring = { x: x + stroke * 4, y: y + sw * 0.03, size: sw, strength: ringStrength(power, 1 - paddleOn), time: T }
+      if (drops.length || ring.strength > 0.05) {
+        if (due) {
+          drawWake(wakeCanvas, vw, vh, drops, ring, dot)
+          wakeDirty = true
+        }
+      } else if (wakeDirty) {
+        wakeCanvas.getContext('2d')?.clearRect(0, 0, vw, vh)
+        wakeDirty = false
+      }
 
       // 해변이 화면을 다 덮으면 바다는 안 보이니 그리지 않는다
-      if (sea && sea.hasImage() && scene.shoreY > 1 && frameDue(now, lastDraw, busy, phone)) {
+      if (sea && sea.hasImage() && scene.shoreY > 1 && due) {
         sea.draw({
           time: T,
           front,
@@ -207,14 +269,19 @@ export default function SeaScene() {
         </div>
         {/* 일렁이는 바다와 덮치는 파도 */}
         <canvas ref={glRef} className="sea-gl" aria-hidden="true" />
+        {/* 서퍼 뒤 물자국과 쉬는 동안의 물결 고리 */}
+        <canvas ref={wakeRef} className="wake" aria-hidden="true" />
         <img className="surfer surfer-paddle" src="/images/surfer-paddle.webp" alt="" width={900} height={501} />
         <img className="surfer surfer-ride" src="/images/surfer-ride.webp" alt="" width={900} height={681} />
-        {/* 해변: 위는 물, 아래는 모래. 장면 끝에 올라와 About의 모래로 이어진다 */}
-        <div className="shore" aria-hidden="true">
-          <picture>
-            <source media="(max-aspect-ratio: 4/5)" srcSet="/images/shore-phone.webp" />
-            <img src="/images/shore.webp" alt="" fetchPriority="low" />
-          </picture>
+        {/* 해변: 물결선 아래로 해변 그림, 물결선을 따라 거품. 함께 올라와 About의 모래로 이어진다 */}
+        <div className="shore-move" aria-hidden="true">
+          <div className="shore" style={{ maskImage: SHORE_MASK, WebkitMaskImage: SHORE_MASK }}>
+            <picture>
+              <source media="(max-aspect-ratio: 4/5)" srcSet="/images/shore-phone.webp" />
+              <img src="/images/shore.webp" alt="" fetchPriority="low" />
+            </picture>
+          </div>
+          <canvas ref={foamRef} className="foam" />
         </div>
         <div className="wrap stage-text">
           <p className="hero-name">{hero.name}</p>
