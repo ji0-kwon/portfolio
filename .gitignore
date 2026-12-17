@@ -23,3 +23,6 @@ out/
 *.tsbuildinfo
 next-env.d.ts
 .claude/settings.local.json
+
+# next dev가 자동으로 만드는 AI 안내 파일
+AGENTS.md
