@@ -39,5 +39,5 @@ export function waveFront(w: number, aspect: number): number {
 /** 파도가 화면 비율 위치 (x, y)를 덮은 정도 0~1. 앞선이 닿기 조금 전부터 덮이기 시작한다. */
 export function coverage(x: number, y: number, front: number, aspect: number): number {
   const q = x * aspect * WAVE_DIR[0] + y * WAVE_DIR[1]
-  return clamp01((front - q + 0.03) / 0.12)
+  return clamp01((front - q + 0.05) / 0.07)
 }

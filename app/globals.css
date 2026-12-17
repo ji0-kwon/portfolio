@@ -250,35 +250,50 @@ a {
   object-position: 30% 50%;
 }
 
-/* 파도: 왼쪽(먼바다)에서 오른쪽(해변)으로 서퍼를 덮으며 지나간다 */
-.wave {
+/* 캔버스가 바다를 그리기 시작하면 아래 그림은 숨긴다 (겹을 줄여 가볍게) */
+.stage.gl-on .sea-bg img {
+  visibility: hidden;
+}
+
+/* 일렁이는 바다와 덮치는 파도 (lib/seaGl.ts) */
+.sea-gl {
   position: absolute;
-  top: 50%;
-  left: -15%;
-  width: 130%;
-  height: auto;
-  opacity: var(--wo);
-  transform: translate(calc(var(--wx) * 1%), -50%);
-  will-change: transform, opacity;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  /* 첫 그림을 그리기 전이나 WebGL이 안 되면 숨겨, 아래 멈춘 바다 그림이 보이게 한다 */
+  visibility: hidden;
 }
 
-@media (max-aspect-ratio: 4/5) {
-  .wave {
-    left: -60%;
-    width: 220%;
-  }
+.stage.gl-on .sea-gl {
+  visibility: visible;
 }
 
-/* 서퍼: 엎드려 노 젓는 그림 */
 .surfer {
   position: absolute;
   top: 0;
   left: 0;
-  width: clamp(100px, calc(100px + 110 * (100vw - 390px) / 1050), 210px);
   height: auto;
-  opacity: var(--so);
-  transform: translate(calc(var(--sx) * 1vw - 50%), calc(var(--sy) * 1vh - 50%)) rotate(calc(var(--sr) * 1deg));
+  pointer-events: none;
   will-change: transform, opacity;
+}
+
+/* 엎드려 노 젓는 서퍼: 쉬는 동안 살짝 출렁이고(--bx --by --br), 파도에 덮이면(--cv) 작아지며 사라진다 */
+.surfer-paddle {
+  width: clamp(100px, calc(100px + 110 * (100vw - 390px) / 1050), 210px);
+  opacity: calc(var(--pa) * (1 - var(--cv)));
+  transform: translate(calc(var(--sx) * 1vw - 50% + var(--bx) * 1px), calc(var(--sy) * 1vh - 50% + var(--by) * 1px))
+    rotate(calc((var(--sr) + var(--br)) * 1deg)) scale(calc(1 - var(--cv) * 0.2));
+}
+
+/* 파도 뒤 서서 타는 서퍼: 보드 앞이 해변 쪽(오른쪽 아래)을 보게 뒤집어 기울인다 */
+.surfer-ride {
+  width: clamp(110px, calc(110px + 120 * (100vw - 390px) / 1050), 230px);
+  opacity: var(--ri);
+  transform: translate(calc(var(--sx) * 1vw - 50%), calc(var(--sy) * 1vh - 50%)) rotate(calc(var(--sr) * 1deg + 35deg))
+    scale(calc(var(--ss) * -1), var(--ss));
 }
 
 /* 해변: 아래에서 올라와 화면을 덮는다. 윗부분은 바다 그림에 스며들고, 아랫부분은 About의 모래색으로 이어진다 */
@@ -318,16 +333,6 @@ a {
   }
 }
 
-.line1 {
-  opacity: var(--l1);
-}
-
-.line2 {
-  position: absolute;
-  top: 0;
-  opacity: var(--l2);
-}
-
 /* 수채화 물빛 위에서도 읽히도록 메뉴처럼 바다색 바탕을 깐다 */
 .scroll-hint {
   position: absolute;
@@ -355,22 +360,15 @@ a {
     height: 100svh;
   }
 
-  .line2 {
-    position: static;
-    margin-top: 32px;
-    opacity: 1;
+  /* 캔버스 대신 멈춘 바다 그림, 서서 타는 서퍼는 쓰지 않는다 */
+  .sea-gl,
+  .surfer-ride {
+    display: none;
   }
 
   .scroll-hint {
     display: none;
   }
-}
-
-.hero-line {
-  font-size: var(--fs-hero);
-  font-weight: 700;
-  line-height: 1.25;
-  letter-spacing: -0.02em;
 }
 
 .hero-name {
@@ -380,14 +378,41 @@ a {
   color: var(--sand-70);
 }
 
-/* Focus. / Direct. / Make. 한 줄에 하나씩 */
-.hero-keywords span {
-  display: block;
+/* 이름 · 한 줄 소개는 첫 문구에만 보인다 */
+.hero-name,
+.hero-sub {
+  opacity: var(--l1);
 }
 
 .hero-sub {
   margin-top: 24px;
   color: var(--sand-70);
+}
+
+/* Focus. / Direct. / Make. 한 줄에 하나씩, 두 번째 문구에서는 바로 옆에 뜻이 붙는다.
+   키워드 칸 폭을 고정해 뜻이 세로로 줄 맞게 한다 */
+.hero-keywords {
+  font-size: var(--fs-display);
+  font-weight: 400;
+}
+
+.kw-row {
+  display: grid;
+  grid-template-columns: 3.4em minmax(0, 1fr);
+  column-gap: clamp(12px, calc(12px + 20 * (100vw - 390px) / 1050), 32px);
+  align-items: center;
+}
+
+.kw {
+  opacity: var(--kw);
+}
+
+.kw-meaning {
+  max-width: 24em;
+  font-size: clamp(14px, calc(14px + 4 * (100vw - 390px) / 1050), 18px);
+  font-weight: 500;
+  line-height: 1.35;
+  opacity: var(--mn);
 }
 
 /* ── 해변 구간 ── */
