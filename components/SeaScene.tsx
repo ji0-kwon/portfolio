@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { progressOf, sceneAt, type Scene } from '@/lib/scene'
+import { hero } from '@/lib/hero'
 
 const VARS: Record<keyof Scene, string> = {
   surferX: '--sx',
@@ -62,14 +63,25 @@ export default function SeaScene() {
   return (
     <section id="top" ref={sectionRef} className="sea-scene">
       <div ref={stageRef} className="stage" style={toStyle(sceneAt(0))}>
-        <div className="sea-bg" aria-hidden="true" />
+        {/* 지영님이 AI로 만든 수채화 바다. 세로 화면에는 세로로 자른 그림을 쓴다 */}
+        <div className="sea-bg" aria-hidden="true">
+          <picture>
+            <source media="(max-aspect-ratio: 4/5)" srcSet="/images/sea-phone.webp" />
+            <img src="/images/sea.webp" alt="" fetchPriority="high" />
+          </picture>
+        </div>
         <div className="wave" aria-hidden="true" />
-        <div className="surfer" aria-hidden="true" />
+        <img className="surfer" src="/images/surfer-paddle.webp" alt="" width={900} height={501} aria-hidden="true" />
         <div className="shore" aria-hidden="true" />
         <div className="wrap stage-text">
           <div className="line line1">
-            <h1 className="hero-line">첫 문장 자리</h1>
-            <p className="hero-sub">한 줄 소개 자리</p>
+            <p className="hero-name">{hero.name}</p>
+            <h1 className="display hero-keywords">
+              {hero.keywords.map((word, i) => (
+                <span key={word}>{i < hero.keywords.length - 1 ? `${word} ` : word}</span>
+              ))}
+            </h1>
+            <p className="hero-sub">{hero.intro}</p>
           </div>
           <p className="line line2 hero-line">둘째 문장 자리</p>
         </div>

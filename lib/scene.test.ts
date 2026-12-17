@@ -23,7 +23,7 @@ describe('progressOf', () => {
 
 describe('sceneAt', () => {
   it('처음: 첫 문장이 보이고 서퍼는 해변 가까이', () => {
-    expect(sceneAt(0)).toMatchObject({ line1: 1, line2: 0, surferX: 70, surferY: 68, surferOpacity: 1, waveOpacity: 0, shoreY: 100 })
+    expect(sceneAt(0)).toMatchObject({ line1: 1, line2: 0, surferX: 70, surferY: 68, surferRot: 0, surferOpacity: 1, waveOpacity: 0, shoreY: 100 })
   })
   it('넘어짐: 서퍼가 사라지고 파도가 덮는다', () => {
     expect(sceneAt(0.45)).toMatchObject({ surferOpacity: 0, waveOpacity: 1 })

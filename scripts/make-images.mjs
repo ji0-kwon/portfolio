@@ -8,13 +8,15 @@ const OUT = 'public/images'
 
 const jobs = [
   { from: '배경.png', to: 'sea.webp', width: 2400, quality: 78 },
-  { from: '배경.png', to: 'sea-small.webp', width: 1200, quality: 78 },
+  // 휴대폰(세로 화면)용: 글 뒤가 진한 바다가 되도록 왼쪽 세로 조각을 잘라 쓴다
+  { from: '배경.png', to: 'sea-phone.webp', crop: { left: 500, top: 0, width: 760, height: 1520 }, width: 760, quality: 78 },
   { from: '서퍼.png', to: 'surfer-paddle.webp', width: 900, quality: 82, trim: true },
 ]
 
 for (const job of jobs) {
   let img = sharp(`${SRC}/${job.from}`)
   if (job.trim) img = sharp(await img.trim().toBuffer())
+  if (job.crop) img = img.extract(job.crop)
   const info = await img
     .resize({ width: job.width, withoutEnlargement: true })
     .webp({ quality: job.quality, alphaQuality: 90 })
