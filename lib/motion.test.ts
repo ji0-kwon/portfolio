@@ -26,6 +26,8 @@ describe('renderScale (선명도)', () => {
 describe('frameDue (휴대폰은 쉴 때 1초에 30번)', () => {
   it('휴대폰, 쉬는 중, 20ms 뒤에는 건너뛴다', () => expect(frameDue(1020, 1000, false, true)).toBe(false))
   it('휴대폰, 쉬는 중, 40ms 뒤에는 그린다', () => expect(frameDue(1040, 1000, false, true)).toBe(true))
+  it('휴대폰, 쉬는 중, 60Hz 두 프레임이 조금 짧게 와도(32ms) 그린다', () =>
+    expect(frameDue(1032, 1000, false, true)).toBe(true))
   it('휴대폰도 스크롤 중에는 매번', () => expect(frameDue(1010, 1000, true, true)).toBe(true))
   it('PC는 매번', () => expect(frameDue(1010, 1000, false, false)).toBe(true))
 })

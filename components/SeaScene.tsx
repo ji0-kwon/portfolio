@@ -188,10 +188,18 @@ export default function SeaScene() {
           stage.classList.add('gl-on')
         }
       }
-      if (running()) raf = requestAnimationFrame(tick)
+      // 해변이 화면을 다 덮고 움직임도 멈췄으면 루프를 쉰다 (About 위쪽에 장면이 조금 걸쳐 있어도). 스크롤하면 다시 돈다
+      const settled = !busy && scene.shoreY <= 1 && drops.length === 0
+      if (running() && !settled) raf = requestAnimationFrame(tick)
     }
 
     const running = () => visible && !document.hidden && !still.matches
+    const resume = () => {
+      if (running() && !raf) {
+        last = performance.now()
+        raf = requestAnimationFrame(tick)
+      }
+    }
     const stopGl = () => {
       sea?.dispose()
       sea = null
@@ -211,10 +219,7 @@ export default function SeaScene() {
         measure()
         if (sea && seaImg.complete) sea.setImage(seaImg)
       }
-      if (running() && !raf) {
-        last = performance.now()
-        raf = requestAnimationFrame(tick)
-      }
+      resume()
     }
 
     // 가로·세로 비율이 4/5를 넘나들면 <picture>가 다른 그림을 불러온다 → 캔버스도 새 그림으로
@@ -240,6 +245,7 @@ export default function SeaScene() {
     io.observe(section)
     seaImg.addEventListener('load', onImage)
     window.addEventListener('resize', onResize)
+    window.addEventListener('scroll', resume, { passive: true })
     glCanvas.addEventListener('webglcontextlost', onLost)
     glCanvas.addEventListener('webglcontextrestored', onRestored)
     document.addEventListener('visibilitychange', sync)
@@ -248,6 +254,7 @@ export default function SeaScene() {
       io.disconnect()
       seaImg.removeEventListener('load', onImage)
       window.removeEventListener('resize', onResize)
+      window.removeEventListener('scroll', resume)
       glCanvas.removeEventListener('webglcontextlost', onLost)
       glCanvas.removeEventListener('webglcontextrestored', onRestored)
       document.removeEventListener('visibilitychange', sync)

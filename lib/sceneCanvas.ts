@@ -30,7 +30,7 @@ export function fitCanvas(canvas: HTMLCanvasElement, width: number, height: numb
 /** 거품 캔버스: 해변 층 윗선보다 FOAM_ABOVE만큼 위에서 시작한다 (화면 높이 비율) */
 export const FOAM_ABOVE = 0.18
 export const FOAM_HEIGHT = 0.42
-/** 거품이 물결선에서 바다 쪽으로 퍼지는 최대 거리 (화면 높이 비율) */
+/** 거품이 물결선에서 바다 쪽으로 퍼지는 최대 거리 (화면 높이 비율, 세로 화면은 폭의 0.6배를 높이로 본다) */
 const FOAM_REACH = 0.14
 
 /** 해변 물결선을 따라 레이스 거품을 한 번 그려 둔다. 물결선 가까이 빽빽하고 바다 쪽으로 성기다 */
@@ -38,10 +38,13 @@ export function paintFoam(canvas: HTMLCanvasElement, width: number, height: numb
   const g = canvas.getContext('2d')
   if (!g) return
   g.clearRect(0, 0, width, height * FOAM_HEIGHT)
+  // 좁은 세로 화면에서는 거품 알갱이를 작게, 바다 쪽으로 덜 퍼지게 (화면 높이만 따르면 눈처럼 흩어져 보인다)
+  const grain = Math.min(1, Math.max(0.5, width / 1440))
+  const reach = FOAM_REACH * Math.min(height, width * 0.6)
   for (const d of foamDots(count)) {
     const x = d.x * width
-    const y = (FOAM_ABOVE + edgeY(d.x) - d.y * FOAM_REACH) * height
-    const z = d.r * 2
+    const y = (FOAM_ABOVE + edgeY(d.x)) * height - d.y * reach
+    const z = d.r * 2 * grain
     g.globalAlpha = d.a
     g.drawImage(dot, x - z / 2, y - z / 2, z, z)
   }

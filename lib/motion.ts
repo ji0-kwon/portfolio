@@ -19,7 +19,8 @@ export function renderScale({ dpr, width, phone }: { dpr: number; width: number;
 
 /** 이번 프레임에 바다를 다시 그릴지. 휴대폰은 쉬는 동안 1초에 30번만 그린다. */
 export function frameDue(now: number, last: number, busy: boolean, phone: boolean): boolean {
-  return busy || !phone || now - last >= 33
+  // 33ms가 아니라 28ms: 60Hz 두 프레임(33.3ms)이 시계 오차로 조금 짧게 와도 건너뛰지 않게 (120Hz는 네 프레임마다)
+  return busy || !phone || now - last >= 28
 }
 
 /** 파도가 밀려오는 방향 (오른쪽 아래, 바다 그림의 물결 기울기와 같다). 화면 높이 단위 좌표에서 쓴다. */
