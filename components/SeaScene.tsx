@@ -70,9 +70,15 @@ export default function SeaScene() {
             <img src="/images/sea.webp" alt="" fetchPriority="high" />
           </picture>
         </div>
-        <div className="wave" aria-hidden="true" />
-        <img className="surfer" src="/images/surfer-paddle.webp" alt="" width={900} height={501} aria-hidden="true" />
-        <div className="shore" aria-hidden="true" />
+        <img className="wave" src="/images/wave.webp" alt="" width={1600} height={769} fetchPriority="low" />
+        <img className="surfer" src="/images/surfer-paddle.webp" alt="" width={900} height={501} />
+        {/* 해변: 위는 물, 아래는 모래. 장면 끝에 올라와 About의 모래로 이어진다 */}
+        <div className="shore" aria-hidden="true">
+          <picture>
+            <source media="(max-aspect-ratio: 4/5)" srcSet="/images/shore-phone.webp" />
+            <img src="/images/shore.webp" alt="" fetchPriority="low" />
+          </picture>
+        </div>
         <div className="wrap stage-text">
           <div className="line line1">
             <p className="hero-name">{hero.name}</p>

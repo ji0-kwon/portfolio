@@ -13,7 +13,7 @@
 
 - 위쪽은 **바다**(남색), 해변에 닿은 뒤로는 **모래**(베이지) 화면이에요.
 - 그림은 수채화 일러스트(바다, 파도, 서퍼)를 써요.
-- 메뉴: 왼쪽에 로고 **portfolio**(굵게), 오른쪽에 **About · Projects · Contact**. 누르면 그 구간으로 이동해요.
+- 메뉴: 왼쪽에 로고 **portfolio**(Instrument Serif 기울임), 오른쪽에 **About · Projects · Contact**(Pretendard). 누르면 그 구간으로 이동해요.
 
 ## 2. 색 (3개)
 
@@ -42,13 +42,13 @@
 
 | 글꼴 | 쓰는 곳 | 굵기 |
 |---|---|---|
-| **Pretendard** | 한글 전부, 본문, 숫자, 로고 portfolio | 400 본문 · 500 작은 글자 · 600 중간 제목 · 700 큰 제목과 로고 |
-| **Instrument Serif** | 영어 단어 제목 (Projects, Contact me 등), 첫 화면 키워드 (Focus. Direct. Make.) | 보통, 기울임 |
+| **Pretendard** | 한글 전부, 본문, 숫자, 메뉴(About · Projects · Contact) | 400 본문 · 500 작은 글자와 메뉴 · 600 중간 제목 · 700 큰 제목 |
+| **Instrument Serif** | 로고 portfolio, 영어 단어 제목 (Projects, Contact me 등), 첫 화면 키워드 (Focus. Direct. Make.) | 보통, 기울임 |
 
 - 두 글꼴 모두 무료로 웹에 쓸 수 있어요(OFL).
 - Instrument Serif에는 한글이 없고 굵은 글꼴도 없어요. 영어 제목은 굵기 대신 **크기**로 힘을 줘요.
-- 그래서 굵게 쓰는 로고 portfolio는 Pretendard 700으로 써요.
-- 메뉴(About · Projects · Contact)는 **Instrument Serif 기울임**으로 써요 (2026-12-17 두 글꼴을 화면에서 비교해 정함). 획이 가늘어서 PC 19px, 휴대폰 17px로 써요.
+- 로고 portfolio는 **Instrument Serif 기울임**이에요. 굵기 대신 크기로 힘을 줘요 (PC 28px, 휴대폰 24px).
+- 메뉴(About · Projects · Contact)는 **Pretendard 500**이에요. 2026-12-17 두 글꼴을 화면에서 비교한 뒤, 로고만 세리프로 두고 메뉴는 Pretendard로 정했어요.
 
 ## 4. 글자 크기 단계
 

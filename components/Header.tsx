@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { activeSection, headerTone } from '@/lib/sections'
-import { seaEdge } from '@/lib/scene'
+import { seaEdge, shoreSandFrom } from '@/lib/scene'
 
 const LINKS = [
   { id: 'about', label: 'About' },
@@ -27,7 +27,7 @@ export default function Header() {
       // 바다가 끝나는 곳: 장면 안에서 모래가 올라온 윗선 (장면 계산과 같은 식을 써서 한 박자 늦지 않게)
       const sea = document.getElementById('top')
       const seaBottom = sea
-        ? seaEdge(sea.getBoundingClientRect().top + window.scrollY, sea.offsetHeight, window.innerHeight, window.scrollY)
+        ? seaEdge(sea.getBoundingClientRect().top + window.scrollY, sea.offsetHeight, window.innerHeight, window.scrollY, shoreSandFrom)
         : 0
       const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2
       setActive(activeSection(tops, window.scrollY, headerH, atBottom))
