@@ -26,3 +26,6 @@ next-env.d.ts
 
 # next dev가 자동으로 만드는 AI 안내 파일
 AGENTS.md
+
+# 지영님 시안 (Git에 올리지 않음, 2026-12-17 지영님 요청)
+reference/
