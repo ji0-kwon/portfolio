@@ -43,7 +43,7 @@
 | 글꼴 | 쓰는 곳 | 굵기 |
 |---|---|---|
 | **Pretendard** | 한글 전부, 본문, 숫자, 로고 portfolio | 400 본문 · 500 작은 글자 · 600 중간 제목 · 700 큰 제목과 로고 |
-| **Instrument Serif** | 영어 단어 제목 (Projects, Contact me 등) | 보통, 기울임 |
+| **Instrument Serif** | 영어 단어 제목 (Projects, Contact me 등), 첫 화면 키워드 (Focus. Direct. Make.) | 보통, 기울임 |
 
 - 두 글꼴 모두 무료로 웹에 쓸 수 있어요(OFL).
 - Instrument Serif에는 한글이 없고 굵은 글꼴도 없어요. 영어 제목은 굵기 대신 **크기**로 힘을 줘요.
