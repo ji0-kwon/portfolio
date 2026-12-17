@@ -7,8 +7,9 @@ export type SectionTop = { id: string; top: number }
 export function activeSection(tops: SectionTop[], y: number, headerH: number, atBottom = false): string {
   if (atBottom && tops.length) return tops[tops.length - 1].id
   let current = tops[0]?.id ?? ''
+  // 브라우저는 스크롤 위치를 정수로 반올림하지만 구간 시작은 소수점일 수 있어 1px 여유를 둔다
   for (const s of tops) {
-    if (s.top <= y + headerH) current = s.id
+    if (s.top <= y + headerH + 1) current = s.id
   }
   return current
 }
