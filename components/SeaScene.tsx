@@ -5,7 +5,7 @@ import { progressOf, sceneAt, type Scene } from '@/lib/scene'
 import { approach, coverage, frameDue, isPhone, renderScale, waveFront } from '@/lib/motion'
 import { createSea, type SeaGl } from '@/lib/seaGl'
 import { emit, ringStrength, stepDrops, wakePower, type Drop } from '@/lib/wake'
-import { edgeMask } from '@/lib/foam'
+import { edgeMask, seaShows } from '@/lib/foam'
 import { drawWake, fitCanvas, FOAM_HEIGHT, makeDot, paintFoam } from '@/lib/sceneCanvas'
 import { hero } from '@/lib/hero'
 
@@ -92,6 +92,8 @@ export default function SeaScene() {
     let prevX = -1
     let prevY = -1
     let wakeDirty = false
+    // 캔버스 크기를 바꾸면 WebGL 그림이 지워진다(검은 화면) → 다음 프레임에 꼭 다시 그린다
+    let redraw = false
 
     const apply = (vars: Record<string, string>) => {
       for (const name in vars) stage.style.setProperty(name, vars[name])
@@ -105,6 +107,7 @@ export default function SeaScene() {
       phone = isPhone(window.innerWidth, window.innerHeight, coarse.matches)
       scale = renderScale({ dpr: window.devicePixelRatio || 1, width: vw, phone })
       sea?.resize(Math.round(vw * scale), Math.round(vh * scale))
+      redraw = true
       const flat = phone ? 1 : Math.min(window.devicePixelRatio || 1, 2)
       fitCanvas(wakeCanvas, vw, vh, flat)
       fitCanvas(foamCanvas, vw, vh * FOAM_HEIGHT, flat)
@@ -173,8 +176,10 @@ export default function SeaScene() {
         wakeDirty = false
       }
 
-      // 해변이 화면을 다 덮으면 바다는 안 보이니 그리지 않는다
-      if (sea && sea.hasImage() && scene.shoreY > 1 && due) {
+      // 해변이 다 올라와도 물결선 위로 바다 띠가 남는다. 무대가 위로 밀려나 그 띠까지 화면 밖일 때만 그리지 않는다
+      const stageTop = Math.min(0, top + height - vh - window.scrollY)
+      const showSea = seaShows(scene.shoreY, stageTop, vh)
+      if (sea && sea.hasImage() && showSea && (due || redraw)) {
         sea.draw({
           time: T,
           front,
@@ -183,13 +188,14 @@ export default function SeaScene() {
           drift: [Math.sin(T * 0.25) * 6 * scale, Math.cos(T * 0.2) * 5 * scale],
         })
         lastDraw = now
+        redraw = false
         if (!glOn) {
           glOn = true
           stage.classList.add('gl-on')
         }
       }
-      // 해변이 화면을 다 덮고 움직임도 멈췄으면 루프를 쉰다 (About 위쪽에 장면이 조금 걸쳐 있어도). 스크롤하면 다시 돈다
-      const settled = !busy && scene.shoreY <= 1 && drops.length === 0
+      // 바다가 화면 밖이고 움직임도 멈췄으면 루프를 쉰다 (About 위쪽에 장면이 조금 걸쳐 있어도). 스크롤·크기 변경이면 다시 돈다
+      const settled = !busy && !showSea && drops.length === 0
       if (running() && !settled) raf = requestAnimationFrame(tick)
     }
 
@@ -224,7 +230,11 @@ export default function SeaScene() {
 
     // 가로·세로 비율이 4/5를 넘나들면 <picture>가 다른 그림을 불러온다 → 캔버스도 새 그림으로
     const onImage = () => sea?.setImage(seaImg)
-    const onResize = () => measure()
+    // 휴대폰은 주소창이 접히고 펴질 때도 크기 변경이 온다. 루프가 쉬는 중이어도 다시 돌려 지워진 바다를 그린다
+    const onResize = () => {
+      measure()
+      resume()
+    }
     const onLost = (e: Event) => {
       e.preventDefault()
       lost = true

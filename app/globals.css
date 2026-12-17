@@ -224,6 +224,8 @@ a {
   overflow: hidden;
   background: var(--sand);
   color: var(--sand);
+  /* 서퍼 위치를 무대 크기 기준(cqw·cqh)으로: 휴대폰 주소창 때문에 vh와 무대 높이(dvh)가 달라도 물결 고리·물자국과 맞는다 */
+  container-type: size;
 }
 
 .stage :focus-visible {
@@ -292,17 +294,17 @@ a {
 
 /* 엎드려 노 젓는 서퍼: 쉬는 동안 살짝 출렁이고(--bx --by --br), 파도에 덮이면(--cv) 작아지며 사라진다 */
 .surfer-paddle {
-  width: clamp(100px, calc(100px + 110 * (100vw - 390px) / 1050), 210px);
+  width: clamp(100px, calc(100px + 110 * (100cqw - 390px) / 1050), 210px);
   opacity: calc(var(--pa) * (1 - var(--cv)));
-  transform: translate(calc(var(--sx) * 1vw - 50% + var(--bx) * 1px), calc(var(--sy) * 1vh - 50% + var(--by) * 1px))
+  transform: translate(calc(var(--sx) * 1cqw - 50% + var(--bx) * 1px), calc(var(--sy) * 1cqh - 50% + var(--by) * 1px))
     rotate(calc((var(--sr) + var(--br)) * 1deg)) scale(calc(1 - var(--cv) * 0.2));
 }
 
 /* 파도 뒤 서서 타는 서퍼: 보드 앞이 해변 쪽(오른쪽 아래)을 보게 뒤집어 기울인다 */
 .surfer-ride {
-  width: clamp(110px, calc(110px + 120 * (100vw - 390px) / 1050), 230px);
+  width: clamp(110px, calc(110px + 120 * (100cqw - 390px) / 1050), 230px);
   opacity: var(--ri);
-  transform: translate(calc(var(--sx) * 1vw - 50%), calc(var(--sy) * 1vh - 50%)) rotate(calc(var(--sr) * 1deg + 35deg))
+  transform: translate(calc(var(--sx) * 1cqw - 50%), calc(var(--sy) * 1cqh - 50%)) rotate(calc(var(--sr) * 1deg + 35deg))
     scale(calc(var(--ss) * -1), var(--ss));
 }
 
@@ -332,6 +334,8 @@ a {
   width: 102%;
   height: 42%;
   animation: foam-sway 3.2s ease-in-out infinite alternate;
+  /* 해변이 올라오기 시작할 때 나타난다 (첫 화면 아래에 거품 점이 비치지 않게) */
+  opacity: clamp(0, (100 - var(--shore)) / 4, 1);
 }
 
 @keyframes foam-sway {

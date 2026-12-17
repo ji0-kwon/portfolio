@@ -43,3 +43,15 @@ export function foamDots(count: number, seed = 1): { x: number; y: number; r: nu
   }
   return dots
 }
+
+/** 해변 층 위쪽에서 물결선이 내려올 수 있는 가장 아래 (edgeY는 이 안에 있다) */
+export const SEA_BAND = 0.2
+
+/**
+ * 바다가 화면에 조금이라도 보이는가.
+ * 해변이 다 올라와도 물결선 위로 바다 띠가 남는다. 무대가 위로 밀려나 그 띠까지 화면 밖으로 나가야 안 보인다.
+ * shoreY: 해변 층이 내려가 있는 정도(%, 100 = 화면 아래 밖), stageTop: 무대 윗변의 화면 위치(px), stageH: 무대 높이(px)
+ */
+export function seaShows(shoreY: number, stageTop: number, stageH: number): boolean {
+  return stageTop + stageH * Math.min(1, shoreY / 100 + SEA_BAND) > 0
+}
