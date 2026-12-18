@@ -8,6 +8,7 @@ import { emit, ringStrength, stepDrops, wakePower, type Drop } from '@/lib/wake'
 import { edgeMask, seaShows } from '@/lib/foam'
 import { drawWake, fitCanvas, FOAM_HEIGHT, makeDot, paintFoam } from '@/lib/sceneCanvas'
 import { hero } from '@/lib/hero'
+import { useSceneSteps } from './useSceneSteps'
 
 /** 장면 값 → CSS 변수. 파도(wave)는 캔버스가 그려서 CSS 변수가 없다 */
 const VARS: Partial<Record<keyof Scene, string>> = {
@@ -56,6 +57,9 @@ export default function SeaScene() {
   const glRef = useRef<HTMLCanvasElement>(null)
   const wakeRef = useRef<HTMLCanvasElement>(null)
   const foamRef = useRef<HTMLCanvasElement>(null)
+
+  // 스크롤 한 번에 한 장면씩 (첫 화면 → 서서 타는 서퍼와 뜻 → 해변)
+  useSceneSteps(sectionRef)
 
   useEffect(() => {
     const section = sectionRef.current
