@@ -1,11 +1,12 @@
 /**
  * 바다와 덮치는 파도를 캔버스 한 장(WebGL)에 함께 그린다.
  * - 바다: 지영님 수채화 바다 그림을 그대로 쓰되, 물결처럼 살짝 밀고 당겨 일렁이게 한다 (시안의 tide 셰이더).
- * - 파도: 바다 그림과 같은 기울기로 물결 모양 색 층이 겹쳐 밀려온다.
- *   앞쪽은 흰 거품 선과 튀는 물방울, 뒤쪽은 거품이 풀리며 바다에 섞인다. 그림자는 넣지 않는다.
+ * - 파도: 바다 그림에서 잘라 낸 옅은 물빛 층(wave-band)이 밀려오고, 앞선에는 해변 그림의 흰 거품 결(wave-foam)이 얹힌다.
+ *   도형 대신 그림 조각을 써서 배경과 같은 붓 자국·종이 결이 난다. 모양(굴곡·꼬리)만 여기서 정한다. 띠 자리는 lib/waveStrips.ts.
  * WebGL이 없으면 createSea가 null을 돌려주고, 화면에는 멈춘 바다 그림이 남는다.
  */
 import { WAVE_DIR, WAVE_LENGTH } from './motion'
+import { BAND, FOAM } from './waveStrips'
 
 export type SeaUniforms = {
   /** 초 */
@@ -36,17 +37,22 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform sampler2D art;
+uniform sampler2D art, bandArt, foamArt;
 uniform vec2 res, img, pos, drift;
 uniform float time, zoom, front;
 const vec2 DIR = vec2(${WAVE_DIR[0].toFixed(6)}, ${WAVE_DIR[1].toFixed(6)});
 const vec2 SIDE = vec2(${(-WAVE_DIR[1]).toFixed(6)}, ${WAVE_DIR[0].toFixed(6)});
 const float LEN = ${WAVE_LENGTH.toFixed(3)};
+/* 띠 크기 (그림 높이 단위): 깊이, 옆 길이 */
+const vec2 BAND = vec2(${(BAND.depth[1] - BAND.depth[0]).toFixed(4)}, ${(BAND.side[1] - BAND.side[0]).toFixed(4)});
+const vec2 FOAM = vec2(${(FOAM.depth[1] - FOAM.depth[0]).toFixed(4)}, ${(FOAM.side[1] - FOAM.side[0]).toFixed(4)});
 
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float nz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<3;i++){v+=a*nz(p);p=p*2.03+17.3;a*=.5;}return v;}
 vec3 seaAt(vec2 at){return texture2D(art,clamp(at/img,.001,.999)).rgb;}
+/* 0 → 1 → 0으로 접히는 반복: 띠보다 긴 화면에서 띠를 거울처럼 잇는다 */
+float mirror(float x){return 1.-abs(1.-mod(x,2.));}
 
 void main(){
   vec2 px=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y);
@@ -81,48 +87,36 @@ void main(){
   if(t>-.09&&t<LEN+.25){
     vec2 wq=vec2(t,sn);                /* 파도와 함께 움직이는 좌표 */
     float wash=fbm(wq*vec2(4.,4.5)+3.)-.5;
-    float grain=h(floor(px*.5))-.5;
     float fade=1.-smoothstep(LEN*.45,LEN,t+wash*.15);   /* 뒤쪽은 바다에 섞이며 사라진다 */
+    /* 그림 조각은 배경 그림과 같은 크기로 입힌다 (화면 높이 단위 → 그림 높이 단위) */
+    float toP=res.y/(k*img.y);
+    float d=t*toP,side=sn*toP;
 
-    /* 물결 모양 색 층 4겹: 앞에서 뒤로 옅은 물빛 → 밝은 파랑 → 파랑 → 남색.
-       수채화처럼 가장자리가 번지고, 물감이 고이는 가장자리는 조금 진하다 */
-    vec3 band=vec3(0.);float inside=0.,rim=0.,sparkle=0.;
-    for(int i=0;i<4;i++){
-      float fi=float(i);
-      float edge=fi*.17+(nz(vec2(sn*2.3+fi*5.1,time*.1+fi))-.5)*.12+abs(nz(vec2(sn*9.+fi*3.,time*.2))-.5)*.05;
-      float e=t+wash*.03;
-      float on=smoothstep(edge-.008,edge+.03,e);
-      vec3 ink=i==0?vec3(.64,.78,.87):i==1?vec3(.42,.6,.78):i==2?vec3(.23,.42,.64):vec3(.11,.27,.47);
-      band=mix(band,ink,on);inside=max(inside,on);
-      if(i>0){
-        rim=max(rim,smoothstep(edge-.004,edge+.012,e)*(1.-smoothstep(edge+.012,edge+.06,e)));
-        /* 반짝이는 점선: 가장자리 바로 뒤에 작은 점이 띄엄띄엄 */
-        float a2=sn*230.+fi*7.;
-        float dotOn=step(.5,h(vec2(floor(a2),fi)))*(1.-smoothstep(.18,.32,abs(fract(a2)-.5)));
-        sparkle=max(sparkle,dotOn*(1.-smoothstep(.0012,.0035,abs(t-edge-.024))));
-      }
-    }
-    c=mix(c,band*(1.-rim*.14)+wash*.22+grain*.06,inside*fade*.68);
-    c=mix(c,vec3(.95,.97,.96),sparkle*fade*.85);
+    /* 물빛 층: 앞선이 모래 바로 앞의 가장 옅은 물빛, 뒤로 갈수록 바다 그림의 깊은 색 */
+    vec2 bq=vec2(clamp(1.-d/BAND.x,.002,.998),mirror(side/BAND.y+.3));
+    vec3 band=texture2D(bandArt,bq).rgb;
+    float inside=smoothstep(-.003,.01,t);
+    c=mix(c,band,inside*fade*.94);
 
-    /* 앞쪽 흰 거품 선: 두께가 고르지 않다 */
+    /* 거품: 해변 그림의 흰 거품 결. 앞선 띠는 굵은 거품, 그 뒤로 가는 거품 줄이 풀려 간다 */
+    float fa=1.-(.03+max(d,0.))/FOAM.x;
+    float froth=texture2D(foamArt,vec2(clamp(fa,.001,.999),mirror(side/FOAM.y+.1))).r;
     float tt=t+(fbm(vec2(sn*60.,t*40.))-.5)*.012;
-    float w=.012+.03*smoothstep(.35,.75,nz(vec2(sn*9.,time*.3)));
-    float foam=(1.-smoothstep(w*.55,w,tt))*smoothstep(-.004,0.,tt);
-    c=mix(c,vec3(.96,.97,.95),foam*.95);
-
-    /* 거품 바로 뒤: 흰 물이 성기게 풀리며 점점 사라진다 */
-    float lace=smoothstep(.5,.75,fbm(wq*vec2(9.,11.)+vec2(0.,time*.05)))*(1.-smoothstep(.04,.45,t))*step(0.,t);
-    c=mix(c,vec3(.92,.95,.95),lace*.55);
+    float w=.014+.03*smoothstep(.35,.75,nz(vec2(sn*9.,time*.3)));
+    float crest=(1.-smoothstep(w*.5,w,tt))*smoothstep(-.004,0.,tt);
+    /* 앞선 앞(t<0)은 띠 끝 한 줄이 늘어나 줄무늬가 되므로 쓰지 않는다 */
+    float foam=max(crest*smoothstep(.05,.45,froth+.25*nz(px*.06)),froth*(1.-smoothstep(.25,.5,d))*smoothstep(-.002,.006,t));
+    c=mix(c,vec3(.96,.97,.95),foam*fade*.95);
 
     /* 앞선 앞에 튀는 물방울 */
     vec2 g=wq*70.;
     vec2 cell=floor(g),f=fract(g)-.5;
     vec2 o=(vec2(h(cell+3.1),h(cell+7.7))-.5)*.5;
-    float rad=.12+.22*h(cell+11.);
-    float keep=step(h(cell+1.3),.45*(1.-smoothstep(0.,.08,-t)))*step(t,0.);
+    /* 그림 속 물보라처럼 작고 드문드문 (둥근 도형처럼 보이지 않게) */
+    float rad=.08+.14*h(cell+11.);
+    float keep=step(h(cell+1.3),.2*(1.-smoothstep(0.,.05,-t)))*step(t,0.);
     float drop=(1.-smoothstep(rad*.6,rad,length(f-o)))*keep;
-    c=mix(c,vec3(.97,.98,.97),drop*.9);
+    c=mix(c,vec3(.97,.98,.97),drop*.85);
   }
   gl_FragColor=vec4(c,1.);
 }`
@@ -167,20 +161,46 @@ export function createSea(canvas: HTMLCanvasElement): SeaGl | null {
   const loc = (name: string) => gl.getUniformLocation(program, name)
   const U = { res: loc('res'), img: loc('img'), pos: loc('pos'), drift: loc('drift'), time: loc('time'), zoom: loc('zoom'), front: loc('front') }
 
-  const texture = gl.createTexture()
-  gl.bindTexture(gl.TEXTURE_2D, texture)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+  let disposed = false
+  /** 텍스처 칸(unit)마다 하나. 그림이 오기 전에는 1×1 색 한 점으로 채워 둔다 */
+  const makeTexture = (unit: number, uniform: string, fill: [number, number, number]) => {
+    const tex = gl.createTexture()
+    gl.activeTexture(gl.TEXTURE0 + unit)
+    gl.bindTexture(gl.TEXTURE_2D, tex)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array(fill))
+    gl.uniform1i(loc(uniform), unit)
+    return tex
+  }
+  const upload = (unit: number, tex: WebGLTexture | null, img: HTMLImageElement) => {
+    gl.activeTexture(gl.TEXTURE0 + unit)
+    gl.bindTexture(gl.TEXTURE_2D, tex)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img)
+  }
+  /** 파도 무늬 띠는 여기서 불러온다 (작은 그림 두 장, 파도가 화면에 들어오기 전에 도착한다) */
+  const loadStrip = (unit: number, tex: WebGLTexture | null, src: string) => {
+    const img = new Image()
+    img.onload = () => {
+      if (!disposed && !gl.isContextLost()) upload(unit, tex, img)
+    }
+    img.src = src
+  }
+
+  const texture = makeTexture(0, 'art', [20, 50, 90])
+  const bandTex = makeTexture(1, 'bandArt', [140, 185, 215])
+  const foamTex = makeTexture(2, 'foamArt', [0, 0, 0])
+  loadStrip(1, bandTex, '/images/wave-band.webp')
+  loadStrip(2, foamTex, '/images/wave-foam.webp')
 
   let imgSize: [number, number] | null = null
 
   return {
     setImage(img) {
       if (!img.naturalWidth) return
-      gl.bindTexture(gl.TEXTURE_2D, texture)
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img)
+      upload(0, texture, img)
       imgSize = [img.naturalWidth, img.naturalHeight]
     },
     hasImage: () => imgSize !== null,
@@ -205,7 +225,10 @@ export function createSea(canvas: HTMLCanvasElement): SeaGl | null {
     // 캔버스의 WebGL을 끄지(loseContext) 않고 자원만 돌려준다. 같은 캔버스로 다시 만들 수 있어야 한다
     // (개발 모드는 화면을 두 번 붙였다 떼고, 휴대폰은 앱 전환 뒤 다시 붙인다)
     dispose() {
+      disposed = true
       gl.deleteTexture(texture)
+      gl.deleteTexture(bandTex)
+      gl.deleteTexture(foamTex)
       gl.deleteProgram(program)
       gl.deleteShader(vs)
       gl.deleteShader(fs)
