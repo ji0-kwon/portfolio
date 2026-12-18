@@ -16,20 +16,15 @@ export type Project = {
 
 // 한 줄 설명은 케이스 글(content/)의 첫 인용문에서 가져왔다
 export const projects: Project[] = [
+  // 1차 프로젝트: 화면 속 작은 장소 사진의 출처를 확인할 때까지 비워 둔다 (2026-12-18 지영님 결정).
+  // 다시 열 때: ready: true, 한 줄 설명 '작품 속 장소를 한 곳에서', 카드 그림 3장(home-map, flow-3, flow-4)
   {
     slug: 'stillspot',
     title: '스틸스팟',
-    summary: '작품 속 장소를 한 곳에서',
-    ready: true,
+    summary: '준비 중',
+    ready: false,
     file: '스틸스팟.md',
     layout: 'article',
-    images: [
-      '/images/cases/stillspot/home-map.webp',
-      '/images/cases/stillspot/flow-3.webp',
-      '/images/cases/stillspot/flow-4.webp',
-    ],
-    imageFit: 'screens',
-    imageAlt: '스틸스팟 화면 3개: 촬영지 지도, 촬영지 상세, 근처 코스',
   },
   {
     slug: 'lastone',

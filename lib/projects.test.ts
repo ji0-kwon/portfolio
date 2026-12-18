@@ -11,7 +11,13 @@ describe('projects', () => {
   })
   it('최종 프로젝트는 아직 열리지 않는다', () => {
     expect(getProject('final')?.ready).toBe(false)
-    expect(projects.filter(p => p.ready).map(p => p.slug)).toEqual(['stillspot', 'lastone'])
+    expect(projects.filter(p => p.ready).map(p => p.slug)).toEqual(['lastone'])
+  })
+  it('스틸스팟(1차 프로젝트)은 화면 속 사진 출처를 확인할 때까지 비워 둔다 (2026-12-18 지영님 결정)', () => {
+    const p = getProject('stillspot')
+    expect(p?.ready).toBe(false)
+    expect(p?.summary).toBe('준비 중')
+    expect(p?.images).toBeUndefined()
   })
   it('없는 주소는 undefined', () => {
     expect(getProject('abc')).toBeUndefined()
