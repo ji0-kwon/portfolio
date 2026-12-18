@@ -39,6 +39,8 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: var(--header-h);
+  /* 휴대폰이 누른 곳에 덮는 회색 사각형을 빼고, 아래의 '누르는 순간 반응'을 쓴다 */
+  -webkit-tap-highlight-color: transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -70,6 +72,15 @@ p {
 
 a {
   color: inherit;
+  /* 손을 떼면 0.2초에 걸쳐 원래대로 */
+  transition: opacity 0.2s ease-out;
+}
+
+/* 누르는 순간 바로 옅어진다: 손을 대자마자 반응하고, 떼야 이동한다 (애플식, 2026-12-18 지영님 요청).
+   로고는 반응하지 않고(2026-12-18 결정), 카드는 따로 살짝 눌린다 */
+a:not(.logo, .card):active {
+  opacity: 0.6;
+  transition-duration: 0s;
 }
 
 :focus-visible {
@@ -550,11 +561,21 @@ a {
   display: block;
   text-decoration: none;
   border-radius: var(--radius);
-  transition: transform 0.3s ease;
+  /* 손을 떼면 0.4초에 걸쳐 제자리로: 빠르게 돌아오다 끝에서 천천히 멈춘다 */
+  transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
-a.card:hover {
-  transform: translateY(-4px);
+/* 마우스를 올리면 살짝 떠오른다. 손가락 기기는 누른 뒤 떠 있는 채로 남지 않게 뺀다 */
+@media (hover: hover) {
+  a.card:hover {
+    transform: translateY(-4px);
+  }
+}
+
+/* 누르는 순간 0.1초 만에 살짝 눌린다 (98%) */
+a.card:active {
+  transform: scale(0.98);
+  transition-duration: 0.1s;
 }
 
 .card .slot {
@@ -655,6 +676,12 @@ a.card:hover {
 @media (prefers-reduced-motion: reduce) {
   .card {
     transition: none;
+  }
+
+  /* 움직임 줄이기: 눌리는 크기 변화 대신 옅어지기만 */
+  a.card:active {
+    transform: none;
+    opacity: 0.8;
   }
 }
 
@@ -957,6 +984,8 @@ a.card:hover {
     justify-content: flex-start;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
+    /* 끝까지 밀어도 브라우저 '뒤로 가기'로 넘어가지 않게 */
+    overscroll-behavior-x: contain;
     margin-inline: calc(var(--gutter) * -1);
     padding: 4px var(--gutter) 8px;
     scroll-padding-inline: var(--gutter);

@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { STOPS, decide, ease, nextStop, stepMs } from './steps'
+import {
+  STOPS,
+  SWIPE_MIN,
+  decide,
+  ease,
+  nearestStop,
+  nextStop,
+  project,
+  releaseVelocity,
+  rubberband,
+  settled,
+  springStep,
+  stepMs,
+  swipeTarget,
+} from './steps'
 import { sceneAt } from './scene'
 
 describe('STOPS (첫 화면 장면이 멈추는 곳)', () => {
@@ -50,5 +64,69 @@ describe('넘어가는 시간과 속도', () => {
     expect(ease(0.5)).toBeCloseTo(0.5)
     expect(ease(0.1)).toBeLessThan(0.1)
     expect(ease(0.9)).toBeGreaterThan(0.9)
+  })
+})
+
+describe('손가락으로 밀 때 (애플식, 2026-12-18 지영님 요청)', () => {
+  it('project: 놓는 순간의 속도만큼 조금 더 간다 (1초에 1000px이면 약 99px)', () => {
+    expect(project(0)).toBe(0)
+    expect(project(1000)).toBeCloseTo(99)
+    expect(project(-1000)).toBeCloseTo(-99)
+  })
+
+  it('nearestStop: 가장 가까운 멈춤', () => {
+    expect(nearestStop(0.2)).toBe(0)
+    expect(nearestStop(0.5)).toBe(0.68)
+    expect(nearestStop(0.9)).toBe(1)
+  })
+
+  describe('swipeTarget (어느 장면에서 멈출지)', () => {
+    it('살짝 밀었다 놓으면 제자리로 돌아온다', () => expect(swipeTarget(0, SWIPE_MIN - 1)).toBe(0))
+    it('충분히 밀면 다음 장면', () => expect(swipeTarget(0, SWIPE_MIN)).toBe(0.68))
+    it('위로 밀면 이전 장면', () => expect(swipeTarget(0.68, -SWIPE_MIN)).toBe(0))
+    it('아무리 세게 밀어도 한 번에 한 장면', () => expect(swipeTarget(0, 5000)).toBe(0.68))
+    it('끝에서 더 밀면 그 자리', () => {
+      expect(swipeTarget(1, 200)).toBe(1)
+      expect(swipeTarget(0, -200)).toBe(0)
+    })
+  })
+
+  describe('releaseVelocity (놓는 순간의 손가락 속도, px/s)', () => {
+    it('마지막 0.1초 동안 움직인 만큼', () =>
+      expect(releaseVelocity([{ t: 0, y: 0 }, { t: 200, y: 10 }, { t: 250, y: 60 }], 250)).toBeCloseTo(1000))
+    it('멈췄다가 놓으면 0', () => expect(releaseVelocity([{ t: 0, y: 0 }, { t: 50, y: 50 }], 200)).toBe(0))
+    it('기록이 하나뿐이면 0', () => expect(releaseVelocity([{ t: 0, y: 0 }], 0)).toBe(0))
+  })
+
+  describe('springStep (스프링: 출렁이지 않고 부드럽게 멈춘다)', () => {
+    const run = (x: number, v: number, target: number) => {
+      let max = x
+      let t = 0
+      while (!settled(x, v, target) && t < 5) {
+        ;({ x, v } = springStep(x, v, target, 1 / 60))
+        max = Math.max(max, x)
+        t += 1 / 60
+      }
+      return { x, max, t }
+    }
+    it('놓는 순간의 손가락 속도를 그대로 이어받는다', () =>
+      expect(Math.abs(springStep(0, 1500, 1700, 1e-4).v - 1500)).toBeLessThan(10))
+    it('멈춘 채 시작해도 약 1.2초 만에 닿고, 넘치지 않는다', () => {
+      const r = run(0, 0, 1700)
+      expect(Math.abs(r.x - 1700)).toBeLessThan(0.5)
+      expect(r.max).toBeLessThanOrEqual(1700)
+      expect(r.t).toBeGreaterThan(1)
+      expect(r.t).toBeLessThan(1.5)
+    })
+    it('세게 밀어도 넘치지 않는다', () => expect(run(0, 6000, 1700).max).toBeLessThanOrEqual(1700))
+    it('반대로 가던 중에 잡아 돌려도 제자리에 닿는다', () => expect(Math.abs(run(800, -2000, 0).x)).toBeLessThan(0.5))
+  })
+
+  it('rubberband: 끝을 넘으면 갈수록 덜 따라온다', () => {
+    expect(rubberband(0, 844)).toBe(0)
+    expect(rubberband(100, 844)).toBeGreaterThan(0)
+    expect(rubberband(100, 844)).toBeLessThan(100)
+    expect(rubberband(400, 844) - rubberband(300, 844)).toBeLessThan(rubberband(100, 844))
+    expect(rubberband(-100, 844)).toBeCloseTo(-rubberband(100, 844))
   })
 })
