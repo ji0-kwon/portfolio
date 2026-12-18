@@ -474,9 +474,13 @@ a {
   align-items: center;
 }
 
-.about .slot {
+.about-photo {
+  display: block;
   width: clamp(160px, calc(160px + 80 * (100vw - 390px) / 1050), 240px);
+  height: auto;
   aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius);
 }
 
 .about-name {
