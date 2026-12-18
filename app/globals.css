@@ -197,7 +197,7 @@ a {
   }
 
   .menu a {
-    padding-inline: 10px;
+    padding-inline: 12px;
     font-size: 14px;
   }
 }
@@ -294,7 +294,7 @@ a {
 
 /* 엎드려 노 젓는 서퍼: 쉬는 동안 살짝 출렁이고(--bx --by --br), 파도에 덮이면(--cv) 작아지며 사라진다 */
 .surfer-paddle {
-  width: clamp(100px, calc(100px + 110 * (100cqw - 390px) / 1050), 210px);
+  width: clamp(100px, calc(100px + 112 * (100cqw - 390px) / 1050), 212px);
   opacity: calc(var(--pa) * (1 - var(--cv)));
   transform: translate(calc(var(--sx) * 1cqw - 50% + var(--bx) * 1px), calc(var(--sy) * 1cqh - 50% + var(--by) * 1px))
     rotate(calc((var(--sr) + var(--br)) * 1deg)) scale(calc(1 - var(--cv) * 0.2));
@@ -302,7 +302,7 @@ a {
 
 /* 파도 뒤 서서 타는 서퍼: 보드 앞이 해변 쪽(오른쪽 아래)을 보게 뒤집어 기울인다 */
 .surfer-ride {
-  width: clamp(110px, calc(110px + 120 * (100cqw - 390px) / 1050), 230px);
+  width: clamp(112px, calc(112px + 120 * (100cqw - 390px) / 1050), 232px);
   opacity: var(--ri);
   transform: translate(calc(var(--sx) * 1cqw - 50%), calc(var(--sy) * 1cqh - 50%)) rotate(calc(var(--sr) * 1deg + 35deg))
     scale(calc(var(--ss) * -1), var(--ss));
