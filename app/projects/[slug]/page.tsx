@@ -17,7 +17,7 @@ type Props = { params: Promise<{ slug: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const project = getProject((await params).slug)
-  return { title: project ? `${project.title} · portfolio` : 'portfolio' }
+  return project ? { title: project.title, description: project.summary } : {}
 }
 
 const MENU = [
