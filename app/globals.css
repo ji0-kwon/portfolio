@@ -536,37 +536,59 @@ a.card:hover {
   margin-top: 8px;
 }
 
+/* 연락: 위는 모래, 아래로 내려가며 바다. 페이지가 바다로 끝난다 */
 .contact {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow: hidden;
   text-align: center;
+  /* 페이지 끝까지 내리면 이 구간 윗변이 화면 맨 위에 오므로, 메뉴 높이만큼 더 띄워 제목이 메뉴에 가리지 않게 */
+  padding-top: calc(var(--header-h) + var(--section-gap) / 2);
 }
 
-.contact .section-title {
-  margin-bottom: 24px;
-}
-
-/* 제목 옆에 서 있는 서퍼. 휴대폰에서는 제목 아래에 작게 (장식 그림이라 순서를 바꿔도 읽는 순서는 그대로) */
 .contact-inner {
+  position: relative;
+  z-index: 1;
+}
+
+/* 제목 옆에 서 있는 서퍼를 제목 높이만큼 작게 */
+.contact-head {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(24px, calc(24px + 40 * (100vw - 390px) / 1050), 64px);
+  gap: clamp(12px, calc(12px + 12 * (100vw - 390px) / 1050), 24px);
+  margin-bottom: 24px;
+}
+
+.contact-head .section-title {
+  margin-bottom: 0;
 }
 
 .contact-surfer {
-  width: clamp(72px, calc(72px + 68 * (100vw - 390px) / 1050), 140px);
-  height: auto;
+  width: auto;
+  height: calc(var(--fs-display) * 1.2);
   flex: none;
 }
 
-.contact-text {
-  min-width: 0;
+/* 장면 끝 해변 그림(위 물 → 아래 모래)을 위아래로 뒤집어 모래사장 → 바다. 위쪽은 모래색에 스며든다 */
+.contact-sea {
+  position: absolute;
+  inset: auto 0 0;
+  height: 60%;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 35%);
+  mask-image: linear-gradient(to bottom, transparent, #000 35%);
 }
 
-@media (max-width: 720px) {
-  .contact-inner {
-    flex-direction: column-reverse;
-    gap: 20px;
-  }
+.contact-sea img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* 물결선 거품과 옅은 물이 보이는 부분 (깊은 바다는 뺀다) */
+  object-position: 50% 85%;
+  transform: scaleY(-1);
 }
 
 @media (max-width: 720px) {
