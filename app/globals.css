@@ -5,7 +5,6 @@
   --board: #ffd049;
   --sea-70: rgb(7 38 78 / 0.7);
   --sand-70: rgb(237 225 206 / 0.7);
-  --sand-16: rgb(237 225 206 / 0.16);
   --sea-08: rgb(7 38 78 / 0.08);
   --sea-30: rgb(7 38 78 / 0.3);
 
@@ -137,7 +136,7 @@ a {
   outline-color: var(--board);
 }
 
-/* 메뉴에는 바탕을 깔지 않는다(둥근 사각형은 마우스를 올렸을 때만, 2026-12-18 지영님 결정).
+/* 메뉴에는 바탕을 깔지 않는다(마우스를 올리면 밑줄만, 2026-12-18 지영님 결정).
    대신 파도(모래색)가 메뉴 밑을 지나가도 글자가 보이도록 글자 둘레에 바다색을 옅게 번지게 한다 */
 .header-sea .logo,
 .header-sea .menu a {
@@ -160,15 +159,11 @@ a {
 }
 
 /* 로고 portfolio: Instrument Serif 기울임 (2026-12-17 지영님 결정). 굵은 글꼴이 없어 크기로 힘을 준다.
-   마우스를 올렸을 때 둥근 사각형이 생기도록 안쪽 여백을 두고, 글자는 왼쪽 여백 선에 맞춘다 */
+   마우스를 올려도 모양이 바뀌지 않는다 (2026-12-18 지영님 결정) */
 .logo {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding-inline: 12px;
-  margin-left: -12px;
-  border-radius: 12px;
-  transition: background-color 0.2s ease;
   font-family: var(--font-display);
   font-style: italic;
   font-weight: 400;
@@ -190,32 +185,26 @@ a {
   align-items: center;
   min-height: 44px;
   padding-inline: 16px;
-  border-radius: 12px;
   font-size: 15px;
   font-weight: 500;
-  text-decoration: none;
-  transition: background-color 0.2s ease;
-}
-
-/* 지금 보는 메뉴: 바탕 없이 밑줄 (두께는 글꼴에 들어 있는 밑줄 두께) */
-.menu a[aria-current='true'] {
+  /* 밑줄은 늘 그려 두고 색만 투명 ↔ 글자색으로 바꿔서, 마우스를 올리면 0.2초 동안 스르르 나타난다.
+     두께는 글꼴에 들어 있는 밑줄 두께, 글자와 8px 띄움 */
   text-decoration: underline;
   text-decoration-thickness: from-font;
   text-underline-offset: 8px;
+  text-decoration-color: transparent;
+  transition: text-decoration-color 0.2s ease;
 }
 
-/* 둥근 사각형은 마우스를 올렸을 때만. 손가락으로 누르는 기기는 누른 뒤에도 남아 있지 않게 뺀다 */
-@media (hover: hover) {
-  .header-sea .logo:hover,
-  .header-sea .menu a:hover {
-    background: var(--sand-16);
-  }
+/* 지금 보는 메뉴: 밑줄 */
+.menu a[aria-current='true'] {
+  text-decoration-color: currentColor;
+}
 
-  .header-sand .logo:hover,
-  .header-sand .menu a:hover,
-  .header-shore .logo:hover,
-  .header-shore .menu a:hover {
-    background: var(--sea-08);
+/* 마우스를 올린 메뉴: 같은 밑줄. 손가락으로 누르는 기기는 누른 뒤에도 남아 있지 않게 뺀다 */
+@media (hover: hover) {
+  .menu a:hover {
+    text-decoration-color: currentColor;
   }
 }
 
@@ -232,7 +221,6 @@ a {
 
 @media (prefers-reduced-motion: reduce) {
   .header,
-  .logo,
   .menu a {
     transition: none;
   }
