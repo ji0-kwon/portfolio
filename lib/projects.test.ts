@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { existsSync } from 'node:fs'
 import { projects, getProject } from './projects'
 
 describe('projects', () => {
@@ -14,5 +15,17 @@ describe('projects', () => {
   })
   it('없는 주소는 undefined', () => {
     expect(getProject('abc')).toBeUndefined()
+  })
+  it('스틸스팟은 글 한 줄기(A), 라스트원은 왼쪽 글 + 오른쪽 그림(B) (2026-12-18 지영님 결정)', () => {
+    expect(getProject('stillspot')?.layout).toBe('article')
+    expect(getProject('lastone')?.layout).toBe('split')
+  })
+  it('열리는 케이스는 글 파일과 카드 그림이 있고, 한 줄 설명에 자리 표시가 남아 있지 않다', () => {
+    for (const p of projects.filter(p => p.ready)) {
+      expect(p.file && existsSync(`content/${p.file}`)).toBe(true)
+      expect(p.images?.length).toBeGreaterThan(0)
+      for (const src of p.images ?? []) expect(existsSync(`public${src}`)).toBe(true)
+      expect(p.summary).not.toContain('자리')
+    }
   })
 })

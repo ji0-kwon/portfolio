@@ -1,10 +1,11 @@
 import Link from 'next/link'
+import CaseMedia from '@/components/CaseMedia'
 import { projects, type Project } from '@/lib/projects'
 
 function CardBody({ project }: { project: Project }) {
   return (
     <>
-      <div className="slot">대표 화면 자리</div>
+      <CaseMedia project={project} />
       <h3 className="card-title">{project.title}</h3>
       {project.label && <p className="card-label small">{project.label}</p>}
       <p className="card-summary muted">{project.summary}</p>

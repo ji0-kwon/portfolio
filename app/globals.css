@@ -658,10 +658,46 @@ a.card:hover {
   }
 }
 
-/* ── 상세 페이지 자리 ── */
+/* ── 카드·상세 표지의 대표 그림 3장 ── */
+.media {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.media img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* 휴대폰 화면: 옅은 바다색 바탕 위에 나란히 */
+.media-screens {
+  align-items: center;
+  gap: 12px;
+  padding: 24px;
+  background: var(--sea-08);
+}
+
+.media-screens img {
+  border-radius: 8px;
+}
+
+/* 장면 3컷: 틈 없이 꽉 채움 */
+.media-fill img {
+  height: 100%;
+  object-fit: cover;
+}
+
+.card .media {
+  aspect-ratio: 4 / 3;
+}
+
+/* ── 케이스 상세 ── */
 .case {
-  min-height: 100svh;
-  padding-block: calc(var(--header-h) + 96px) 96px;
+  padding-block: calc(var(--header-h) + 64px) 96px;
+  --case-gap: clamp(64px, calc(64px + 32 * (100vw - 390px) / 1050), 96px);
 }
 
 .case-title {
@@ -671,14 +707,342 @@ a.card:hover {
   letter-spacing: -0.02em;
 }
 
-.case-body {
+.case-label {
+  margin-top: 8px;
+}
+
+.case-tagline {
+  margin-top: 16px;
+  font-size: var(--fs-h3);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.case-intro {
+  margin-top: 16px;
+}
+
+.case-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: 16px 24px;
+  margin: 32px 0 0;
+}
+
+.case-meta dd {
+  margin: 4px 0 0;
+}
+
+.case-cover-media {
+  margin-top: 48px;
+}
+
+/* 표지 그림: 휴대폰 화면은 한 장 240px까지, 장면 3컷은 원래 비율 */
+.case-cover .media-screens {
+  grid-template-columns: repeat(3, minmax(0, 240px));
+  justify-content: center;
+  gap: 24px;
+  padding: 48px 24px;
+}
+
+.case-section {
+  margin-top: var(--case-gap);
+}
+
+.case-h2 {
+  font-size: var(--fs-h3);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.case-section > * + * {
   margin-top: 24px;
+}
+
+/* A(스틸스팟): 글은 680px 한 줄기, 그림은 그보다 넓게 */
+.case-article .case-cover-text,
+.case-article .case-h2,
+.case-article .prose {
+  max-width: var(--text-max);
+  margin-inline: auto;
+}
+
+.case-article .case-section > .case-figure {
+  margin-block: 48px;
+}
+
+/* 본문 */
+.prose > * + * {
+  margin-top: 16px;
+}
+
+.prose h3 {
+  margin-top: 48px;
+  font-size: var(--fs-body);
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.prose > h3:first-child {
+  margin-top: 0;
+}
+
+.prose h3 + * {
+  margin-top: 8px;
+}
+
+.prose ul,
+.prose ol {
+  margin-bottom: 0;
+  padding-left: 24px;
+}
+
+.prose li + li {
+  margin-top: 4px;
+}
+
+.prose a {
+  text-underline-offset: 4px;
+  overflow-wrap: anywhere;
+}
+
+.prose code {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--sea-08);
+  font-size: 0.9em;
+}
+
+/* 표: 선 대신 한 줄 건너 옅은 바다색. 휴대폰에서 넘치면 옆으로 민다 */
+.table-wrap {
+  overflow-x: auto;
+  border-radius: 12px;
+}
+
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-small);
+  line-height: 1.5;
+}
+
+.prose th,
+.prose td {
+  min-width: 96px;
+  padding: 12px 16px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.prose th {
+  color: var(--sea-70);
+  font-weight: 600;
+}
+
+.prose tbody tr:nth-child(odd) {
+  background: var(--sea-08);
+}
+
+/* 그림 */
+.case figure {
+  margin: 0;
+}
+
+.shots .row {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+}
+
+.shots .row > div {
+  flex: 1 1 0;
+  max-width: 240px;
+}
+
+.shots.one .row > div {
+  max-width: 280px;
+}
+
+.wide .row > div {
+  max-width: 960px;
+}
+
+.shots img,
+.wide img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  /* 밝은 화면이 모래색 바탕에 묻히지 않게 둘레를 옅게 */
+  box-shadow: 0 0 0 4px var(--sea-08);
+}
+
+.shots span,
+.wide span {
+  display: block;
+  margin-top: 12px;
+  color: var(--sea-70);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.case figcaption {
+  margin-top: 16px;
+  color: var(--sea-70);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* B(라스트원): PC는 왼쪽 글, 오른쪽 그림. 그림은 글을 읽는 동안 화면에 머문다 */
+.split + .split {
+  margin-top: 48px;
+}
+
+.split-media {
+  margin-top: 32px;
+}
+
+.split-media figure + figure {
+  margin-top: 48px;
+}
+
+@media (min-width: 1024px) {
+  .case-split .case-cover,
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 64px;
+  }
+
+  .case-split .case-cover {
+    align-items: end;
+  }
+
+  .case-split .case-cover-media,
+  .split-media {
+    margin-top: 0;
+  }
+
+  .split-media {
+    position: sticky;
+    top: calc(var(--header-h) + 32px);
+    align-self: start;
+  }
+
+  /* 오른쪽 칸에 그림이 5장 이상이면 3장씩 줄을 바꾼다 */
+  .split-media .row:has(> :nth-child(5)) {
+    flex-wrap: wrap;
+  }
+
+  .split-media .row:has(> :nth-child(5)) > div {
+    flex: 0 0 calc((100% - 48px) / 3);
+  }
+}
+
+/* 휴대폰: 나란한 그림은 작게 줄이고, 많은 그림은 옆으로 민다 */
+@media (max-width: 720px) {
+  .case-cover .media-screens {
+    gap: 12px;
+    padding: 24px;
+  }
+
+  .shots .row {
+    gap: 12px;
+  }
+
+  .shots.scroll .row {
+    justify-content: flex-start;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    margin-inline: calc(var(--gutter) * -1);
+    padding: 4px var(--gutter) 8px;
+    scroll-padding-inline: var(--gutter);
+  }
+
+  .shots.scroll .row > div {
+    flex: 0 0 64%;
+    max-width: none;
+    scroll-snap-align: start;
+  }
 }
 
 .back {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  margin-top: 48px;
+  margin-top: var(--case-gap);
   font-weight: 600;
+}
+
+/* 라스트원 화면 구간 기준: 케이스 글의 숫자대로 장면 위에 구간을 그린다
+   안전 0~14.9%(아래도 같은 폭), 연출 14.9~85.1%, 필수 27.5~72.5% */
+.zone {
+  position: relative;
+}
+
+.zone i {
+  position: absolute;
+  inset-inline: 0;
+  display: flex;
+  align-items: flex-start;
+  padding: 4px 8px;
+  font-style: normal;
+}
+
+.zone b {
+  padding: 0 8px;
+  border-radius: 4px;
+  background: var(--sea);
+  color: var(--sand);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.zone-safe {
+  background: var(--sand-70);
+  border-radius: 12px;
+}
+
+.zone-top {
+  top: 0;
+  height: 14.9%;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.zone-bottom {
+  bottom: 0;
+  height: 14.9%;
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+}
+
+.zone-stage {
+  top: 14.9%;
+  height: 70.2%;
+  outline: 4px dashed var(--sand-70);
+  outline-offset: -4px;
+}
+
+.zone-core {
+  top: 27.5%;
+  height: 45%;
+  outline: 4px solid var(--board);
+  outline-offset: -4px;
+}
+
+.zone-core b {
+  background: var(--board);
+  color: var(--sea);
+}
+
+/* A: 돌아가기 링크도 글 줄기의 왼쪽 끝에 맞춘다 */
+.case-article .back {
+  display: flex;
+  width: fit-content;
+  margin-left: max(0px, calc((100% - var(--text-max)) / 2));
 }
