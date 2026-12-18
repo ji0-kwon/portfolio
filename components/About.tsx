@@ -2,7 +2,16 @@ export default function About() {
   return (
     <section id="about" className="beach" aria-labelledby="about-name">
       <div className="wrap about">
-        <img className="about-photo" src="/images/profile.webp" alt="권지영 프로필 사진" width={440} height={560} />
+        {/* PC는 220×280, 휴대폰은 폭을 꽉 채우므로 큰 파일(profile-lg)을 받는다. 파일 만들기: node scripts/make-profile.mjs */}
+        <img
+          className="about-photo"
+          src="/images/profile.webp"
+          srcSet="/images/profile.webp 440w, /images/profile-lg.webp 1050w"
+          sizes="(max-width: 720px) min(calc(100vw - 40px), 480px), 220px"
+          alt="권지영 프로필 사진"
+          width={440}
+          height={560}
+        />
         <div>
           <h2 id="about-name" className="about-name">권지영 · Product Designer</h2>
           <p className="about-text muted">

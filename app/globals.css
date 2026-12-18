@@ -580,9 +580,10 @@ a.card:hover {
     gap: 32px;
   }
 
-  /* 휴대폰: 글이 사진 아래로 가므로 같은 비율로 조금 작게 */
+  /* 휴대폰: 같은 비율로 폭을 꽉 채운다 (큰 태블릿에서 화면을 넘지 않게 480px까지) */
   .about-photo {
-    width: 160px;
+    width: 100%;
+    max-width: 480px;
   }
 
   .cards {
