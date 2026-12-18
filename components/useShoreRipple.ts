@@ -9,11 +9,12 @@ import { isPhone, renderScale } from '@/lib/motion'
 const FADE_IN_MS = 800
 
 /**
- * 해변 그림의 물을 일렁이게 한다 (About 위에 해변이 걸쳐 있을 때).
- * 바다 캔버스가 쉬고 있을 때(무대 위쪽 바다 띠가 화면 밖)만, 화면에 보이는 물가 줄만 그린다.
+ * 해변 그림의 물을 일렁이게 한다 (해변 장면, 그리고 About 위에 해변이 걸쳐 있을 때).
+ * 화면에 보이는 물가 줄만 그린다. 위쪽 바다(바다 캔버스)가 함께 보여도 그린다.
  * 매 프레임 그린다: 그리는 면적이 물가 띠뿐이라 휴대폰도 바다(화면 전체, 1초 30번)보다 가볍다.
  * (프레임을 건너뛰면 바뀐 게 없는 프레임에서 브라우저가 화면 갱신을 늦춰 오히려 끊길 수 있다)
- * 물가가 화면 밖이거나 다른 탭이면 멈추고, 스크롤·크기 변경이 다시 깨운다. 움직임 줄이기에서는 쓰지 않는다.
+ * 물가가 화면 위로 지나가거나 다른 탭이면 멈추고, 스크롤·크기 변경이 다시 깨운다. 움직임 줄이기에서는 쓰지 않는다.
+ * 앞 장면들(해변이 아직 화면 아래 밖)에서는 그리지 않고 해변이 올라오는지만 본다 (바다 루프가 스크롤 뒤에도 해변을 올리므로).
  */
 export function useShoreRipple(
   sectionRef: RefObject<HTMLElement | null>,
@@ -52,10 +53,16 @@ export function useShoreRipple(
       gl?.resize(Math.round(vw * scale), Math.round(vh * scale))
     }
 
-    const rows = () => {
+    /** 해변 층이 내려가 있는 정도(%). 바다 루프(SeaScene)가 무대에 적어 둔 값, 아직 없으면 화면 아래 밖(100) */
+    const shoreY = () => {
+      const v = parseFloat(stage.style.getPropertyValue('--shore'))
+      return Number.isFinite(v) ? v : 100
+    }
+
+    const rows = (y: number) => {
       if (!img.naturalWidth) return null
       const stageTop = Math.min(0, top + height - vh - window.scrollY)
-      return shoreRippleRows(stageTop, vw, vh, img.naturalWidth, img.naturalHeight)
+      return shoreRippleRows(y, stageTop, vw, vh, img.naturalWidth, img.naturalHeight)
     }
 
     const rest = () => {
@@ -66,10 +73,12 @@ export function useShoreRipple(
 
     const tick = (now: number) => {
       raf = 0
-      const r = rows()
+      const y = shoreY()
+      const r = rows(y)
       if (!r) {
-        // 물가가 화면 밖이거나 바다 캔버스가 그리는 중: 원래 그림으로 두고 쉰다
+        // 물가가 화면 밖: 원래 그림으로 둔다. 해변이 아직 아래에 있으면(앞 장면들) 올라오는지 계속 보고, 아니면 쉰다
         rest()
+        if (y > 0) raf = requestAnimationFrame(tick)
         return
       }
       if (!gl && !lost) {
