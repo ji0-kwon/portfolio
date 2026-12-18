@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { shoreRippleRows } from './shore'
+import { shoreRippleRows, shoreWaveDir } from './shore'
 
 // 해변 그림(PC): 2400×1357, 무대 1440×900에서는 높이에 맞춰 1591×900으로 놓인다 → 모래만 남는 줄은 900 × 0.83 = 747
 const IMG = [2400, 1357] as const
@@ -23,4 +23,18 @@ describe('shoreRippleRows (해변 그림의 물을 일렁이게 그릴 줄)', ()
     expect(shoreRippleRows(50, 0, 1440, 900, ...IMG)).toEqual([0, 450]))
   it('해변이 막 올라오기 시작함(90%): 화면 안에 들어온 90px만', () =>
     expect(shoreRippleRows(90, 0, 1440, 900, ...IMG)).toEqual([0, 90]))
+})
+
+// 물결은 물가 줄(젖은 모래 경계)에 수직으로, 모래 쪽(아래)으로 밀려온다. 기울기는 그림에서 잰 값
+describe('shoreWaveDir (해변 그림의 물결 방향)', () => {
+  it('PC 그림(가로로 김): 물가 줄이 오른쪽으로 8.2° 올라가므로 거의 아래, 살짝 오른쪽', () => {
+    const [x, y] = shoreWaveDir(2400, 1357)
+    expect(x).toBeCloseTo(0.143, 2)
+    expect(y).toBeCloseTo(0.99, 2)
+  })
+  it('휴대폰 그림(세로로 김): 물가 줄이 2.3° 올라가므로 거의 바로 아래', () => {
+    const [x, y] = shoreWaveDir(760, 1520)
+    expect(x).toBeCloseTo(0.04, 2)
+    expect(y).toBeCloseTo(0.999, 2)
+  })
 })

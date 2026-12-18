@@ -2,6 +2,17 @@
 export const SHORE_SAND_ROW = 0.83
 
 /**
+ * 해변 그림의 물결이 밀려오는 방향 [x, y] (길이 1, y는 아래가 +).
+ * 물가 줄(젖은 모래 경계)에 수직으로 모래 쪽을 향한다. 줄 기울기는 그림에서 잰 값:
+ * PC 그림(shore.webp, 가로로 김)은 오른쪽으로 8.2° 올라가고, 휴대폰 그림(shore-phone.webp, 세로로 김)은 2.3° 올라간다.
+ */
+export function shoreWaveDir(imgW: number, imgH: number): [number, number] {
+  const deg = imgW >= imgH ? 8.2 : 2.3
+  const rad = (deg * Math.PI) / 180
+  return [Math.sin(rad), Math.cos(rad)]
+}
+
+/**
  * 해변 그림의 물을 일렁이게 그릴 줄 범위 [위, 아래] (해변 그림 윗변에서부터 CSS px).
  * - 화면에 보이는 줄 중 물이 있는 줄만. 물이 화면 밖이면 null
  * - 위쪽 바다(바다 캔버스)가 함께 보여도 그린다: 해변 장면에서 눈에 보이는 물은 대부분 해변 그림이라서

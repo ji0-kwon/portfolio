@@ -1,10 +1,11 @@
 /**
  * 해변 그림의 물을 일렁이게 그린다 (About 위에 해변이 걸쳐 있을 때).
- * - 지영님 해변 그림을 그대로 쓰고, 물(파란 곳)만 바다 쪽 물결 방향으로 살짝 밀고 당긴다. 모래(베이지)는 움직이지 않아 원래 그림과 똑같다.
+ * - 지영님 해변 그림을 그대로 쓰고, 물(파란 곳)만 물가 줄에 수직인 방향(모래 쪽)으로 살짝 밀고 당긴다. 모래(베이지)는 움직이지 않아 원래 그림과 똑같다.
+ * - 물결 줄은 그림의 거품 줄처럼 가로로 눕는다 (방향: lib/shore.ts shoreWaveDir)
  * - 화면에 보이는 물가 줄만 그린다(scissor). 나머지는 투명이라 아래의 원래 그림이 보인다.
  * WebGL이 없으면 createShore가 null을 돌려주고, 원래 그림이 멈춘 채로 남는다.
  */
-import { WAVE_DIR } from './motion'
+import { shoreWaveDir } from './shore'
 
 export type ShoreGl = {
   setImage(img: HTMLImageElement): void
@@ -27,9 +28,8 @@ precision mediump float;
 #endif
 uniform sampler2D art;
 uniform vec2 res, img;
+uniform vec2 dir;
 uniform float time, strength;
-const vec2 DIR = vec2(${WAVE_DIR[0].toFixed(6)}, ${WAVE_DIR[1].toFixed(6)});
-const vec2 SIDE = vec2(${(-WAVE_DIR[1]).toFixed(6)}, ${WAVE_DIR[0].toFixed(6)});
 
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float nz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
@@ -41,13 +41,14 @@ void main(){
   float k=max(res.x/img.x,res.y/img.y);
   vec2 at=(px-(res-img*k)*vec2(.5,1.))/k;
 
-  /* 바다 캔버스와 같은 물결(해변 쪽으로 밀려오는 방향), 크기는 조금 작게 */
+  /* 바다 캔버스와 같은 물결, 방향만 이 그림의 물가 줄에 맞춤(모래 쪽으로 밀려옴). 크기는 조금 작게 */
   vec2 p=at/img.y;
-  float s=dot(p,DIR),n=dot(p,SIDE);
+  vec2 side=vec2(-dir.y,dir.x);
+  float s=dot(p,dir),n=dot(p,side);
   float bend=nz(vec2(n*3.,time*.15))*5.;
   float a=s*21.-time*1.7+bend,b=s*9.-time*.95+bend*.6+2.;
   float u=img.y/1357.;
-  vec2 d=DIR*((sin(a)+.35*sin(2.*a+.6))*4.+sin(b)*6.)*u;
+  vec2 d=dir*((sin(a)+.35*sin(2.*a+.6))*4.+sin(b)*6.)*u;
   d+=(vec2(nz(p*5.+vec2(time*.22,0.)),nz(p*5.+vec2(7.,time*.2)))-.5)*10.*u;
 
   /* 물만 움직인다: 모래(빨강이 파랑보다 큰 곳)는 그대로 */
@@ -98,7 +99,7 @@ export function createShore(canvas: HTMLCanvasElement): ShoreGl | null {
   gl.vertexAttribPointer(attr, 2, gl.FLOAT, false, 0, 0)
 
   const loc = (name: string) => gl.getUniformLocation(program, name)
-  const U = { res: loc('res'), img: loc('img'), time: loc('time'), strength: loc('strength') }
+  const U = { res: loc('res'), img: loc('img'), dir: loc('dir'), time: loc('time'), strength: loc('strength') }
 
   const texture = gl.createTexture()
   gl.activeTexture(gl.TEXTURE0)
@@ -137,6 +138,8 @@ export function createShore(canvas: HTMLCanvasElement): ShoreGl | null {
       gl.scissor(0, canvas.height - bottom, canvas.width, bottom - top)
       gl.uniform2f(U.res, canvas.width, canvas.height)
       gl.uniform2f(U.img, imgSize[0], imgSize[1])
+      const [dx, dy] = shoreWaveDir(imgSize[0], imgSize[1])
+      gl.uniform2f(U.dir, dx, dy)
       gl.uniform1f(U.time, time)
       gl.uniform1f(U.strength, strength)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
