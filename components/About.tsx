@@ -1,7 +1,7 @@
 /** 사진은 세로 3:4(cover). PC는 240×320, 휴대폰은 폭을 꽉 채운다 */
 export default function About() {
   return (
-    <section id="about" className="beach" aria-labelledby="about-name">
+    <section id="about" className="beach about-section" aria-labelledby="about-name">
       <div className="wrap about">
         {/* 휴대폰은 폭을 꽉 채우므로 큰 파일(profile-lg)을 받는다. 파일 만들기: node scripts/make-profile.mjs */}
         <img

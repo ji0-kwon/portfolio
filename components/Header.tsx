@@ -22,7 +22,10 @@ export default function Header() {
       const headerH = document.querySelector<HTMLElement>('.header')?.offsetHeight ?? 64
       const tops = IDS.flatMap(id => {
         const el = document.getElementById(id)
-        return el ? [{ id, top: el.getBoundingClientRect().top + window.scrollY }] : []
+        if (!el) return []
+        // 메뉴로 이동하면 scroll-margin-top만큼 위에서 멈춘다 (PC About은 위에 해변 그림이 걸치게). 그 자리부터 그 구간으로 본다
+        const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0
+        return [{ id, top: el.getBoundingClientRect().top + window.scrollY - margin }]
       })
       // 바다가 끝나는 곳: 장면 안에서 모래가 올라온 윗선 (장면 계산과 같은 식을 써서 한 박자 늦지 않게)
       const sea = document.getElementById('top')

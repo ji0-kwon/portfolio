@@ -447,6 +447,28 @@ a {
   padding-bottom: var(--section-gap);
 }
 
+/* PC: 메뉴로 About에 오면 한 화면에 About만 보인다 (지영님 요청).
+   위에는 해변 그림의 물가가 살짝 걸치고(--peek), 사진과 글은 메뉴 아래 화면의 가운데, 아래는 모래색만 (Projects는 스크롤하면 보임) */
+@media (min-width: 721px) {
+  .about-section {
+    /* 해변 그림에서 모래는 무대 높이의 아래 20%(lib/scene.ts shoreSandFrom). 그 위 물가를 48px 보인다 */
+    --peek: calc(20vh + 48px);
+    scroll-margin-top: var(--peek);
+    min-height: calc(100vh - var(--header-h) - var(--peek));
+    display: grid;
+    align-content: center;
+    /* 아래 여백을 위보다 --peek만큼 크게 둬서, 사진과 글이 이 구간이 아니라 메뉴 아래 화면 전체의 가운데에 온다 */
+    padding-block: 0 var(--peek);
+  }
+}
+
+/* 움직임 줄이기: 해변 그림이 없으니(멈춘 바다 그림뿐) 걸치지 않고 About만 화면 가운데 */
+@media (min-width: 721px) and (prefers-reduced-motion: reduce) {
+  .about-section {
+    --peek: 0px;
+  }
+}
+
 .about {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
