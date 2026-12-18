@@ -1,6 +1,6 @@
 // About 프로필 사진(세로 3:4)을 만든다. 실행: node scripts/make-profile.mjs   (원본은 자료/profile.JPG, Git 제외)
 // 원본은 머리 위 여백이 거의 없어서, 원본 맨 윗줄 배경색을 위로 늘려 붙인 뒤 위에서부터 자른다 (아래 어깨 쪽이 잘림).
-// - profile.webp     450×600: PC (글 높이에 맞춘 사진, 화면에서 폭 약 130~200px의 2배 이상)
+// - profile.webp     480×640: PC (화면 240×320의 2배)
 // - profile-lg.webp 1050×1400: 휴대폰에서 폭을 꽉 채울 때 (390px 화면 폭 350의 3배)
 import sharp from 'sharp'
 import { stat } from 'node:fs/promises'
@@ -21,7 +21,7 @@ const tall = await sharp({ create: { width: W, height: H + HEADROOM, channels: 3
   .png()
   .toBuffer()
 
-for (const [name, w, h, quality] of [['profile.webp', 450, 600, 82], ['profile-lg.webp', 1050, 1400, 78]]) {
+for (const [name, w, h, quality] of [['profile.webp', 480, 640, 82], ['profile-lg.webp', 1050, 1400, 78]]) {
   const file = `${OUT}/${name}`
   await sharp(tall).resize(w, h, { fit: 'cover', position: 'top' }).webp({ quality }).toFile(file)
   console.log(file, w, h, `${Math.round((await stat(file)).size / 1024)}KB`)
