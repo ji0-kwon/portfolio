@@ -14,7 +14,13 @@ export function activeSection(tops: SectionTop[], y: number, headerH: number, at
   return current
 }
 
-/** 바다 구간 끝이 메뉴 아래로 지나가면 메뉴 바탕을 모래색으로 바꾼다. */
-export function headerTone(y: number, seaBottom: number, headerH: number): 'sea' | 'sand' {
-  return y + headerH >= seaBottom ? 'sand' : 'sea'
+export type HeaderTone = 'sea' | 'shore' | 'sand'
+
+/**
+ * 메뉴 색: 바다 위 sea(모래색 글자) → 해변 그림의 밝은 물가 위 shore(바다색 글자, 바탕 없음) → 바다 구간이 끝나면 sand(모래색 바탕).
+ * lightTop: 해변 그림이 밝아지는 줄(페이지 위치). 메뉴 가운데가 거기 닿으면 shore
+ */
+export function headerTone(y: number, seaBottom: number, headerH: number, lightTop = Infinity): HeaderTone {
+  if (y + headerH >= seaBottom) return 'sand'
+  return y + headerH / 2 >= lightTop ? 'shore' : 'sea'
 }

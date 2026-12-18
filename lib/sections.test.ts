@@ -16,4 +16,8 @@ describe('activeSection', () => {
 describe('headerTone', () => {
   it('바다 위에서는 sea', () => expect(headerTone(0, 3600, 64)).toBe('sea'))
   it('바다 끝이 메뉴 아래로 지나가면 sand', () => expect(headerTone(3600 - 64, 3600, 64)).toBe('sand'))
+  // 해변 그림의 밝은 물가(lightTop부터)가 메뉴 가운데까지 오면 바탕 없이 글자만 바다색
+  it('밝은 물가가 메뉴 가운데에 닿으면 shore', () => expect(headerTone(3000 - 32, 3600, 64, 3000)).toBe('shore'))
+  it('메뉴 가운데가 아직 어두운 물 위면 sea', () => expect(headerTone(3000 - 33, 3600, 64, 3000)).toBe('sea'))
+  it('바다 끝이 지나가면 밝은 물가보다 sand가 먼저', () => expect(headerTone(3600 - 64, 3600, 64, 3000)).toBe('sand'))
 })

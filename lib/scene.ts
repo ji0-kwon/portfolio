@@ -88,3 +88,5 @@ export function seaEdge(sectionTop: number, sectionHeight: number, viewportH: nu
 
 /** 해변 그림(shore.webp)에서 모래가 시작되는 높이 비율. 그 위는 물이라 메뉴는 아직 바다 색으로 둔다 */
 export const shoreSandFrom = 0.8
+/** 해변 그림이 밝아지는 높이 비율(무대 높이 기준). 이 아래로는 어두운 물이 거의 없어(10% 미만, PC·휴대폰 그림에서 잼) 메뉴 글자를 바다색으로 바꾼다 */
+export const shoreLightFrom = 0.45

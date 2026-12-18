@@ -5,6 +5,7 @@
   --board: #ffd049;
   --sea-70: rgb(7 38 78 / 0.7);
   --sand-70: rgb(237 225 206 / 0.7);
+  --sand-16: rgb(237 225 206 / 0.16);
   --sea-08: rgb(7 38 78 / 0.08);
   --sea-30: rgb(7 38 78 / 0.3);
 
@@ -136,16 +137,11 @@ a {
   outline-color: var(--board);
 }
 
-/* 파도(모래색)가 메뉴 밑을 지나가도 글자가 보이도록 바다색 바탕을 깐다 */
+/* 메뉴에는 바탕을 깔지 않는다(둥근 사각형은 마우스를 올렸을 때만, 2026-12-18 지영님 결정).
+   대신 파도(모래색)가 메뉴 밑을 지나가도 글자가 보이도록 글자 둘레에 바다색을 옅게 번지게 한다 */
 .header-sea .logo,
-.header-sea .menu a:not([aria-current='true']) {
-  background: var(--sea);
-}
-
-.header-sea .logo {
-  padding-inline: 12px;
-  margin-left: -12px;
-  border-radius: 999px;
+.header-sea .menu a {
+  text-shadow: 0 0 4px var(--sea), 0 0 12px var(--sea), 0 0 24px var(--sea-70);
 }
 
 .header-sand {
@@ -153,11 +149,26 @@ a {
   color: var(--sea);
 }
 
-/* 로고 portfolio: Instrument Serif 기울임 (2026-12-17 지영님 결정). 굵은 글꼴이 없어 크기로 힘을 준다 */
+/* 해변 그림의 밝은 물가 위: 바탕 없이 글자만 바다색, 둘레에 모래색을 옅게 번지게 한다 */
+.header-shore {
+  color: var(--sea);
+}
+
+.header-shore .logo,
+.header-shore .menu a {
+  text-shadow: 0 0 4px var(--sand), 0 0 12px var(--sand), 0 0 24px var(--sand-70);
+}
+
+/* 로고 portfolio: Instrument Serif 기울임 (2026-12-17 지영님 결정). 굵은 글꼴이 없어 크기로 힘을 준다.
+   마우스를 올렸을 때 둥근 사각형이 생기도록 안쪽 여백을 두고, 글자는 왼쪽 여백 선에 맞춘다 */
 .logo {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  padding-inline: 12px;
+  margin-left: -12px;
+  border-radius: 12px;
+  transition: background-color 0.2s ease;
   font-family: var(--font-display);
   font-style: italic;
   font-weight: 400;
@@ -179,16 +190,33 @@ a {
   align-items: center;
   min-height: 44px;
   padding-inline: 16px;
-  border-radius: 999px;
+  border-radius: 12px;
   font-size: 15px;
   font-weight: 500;
   text-decoration: none;
   transition: background-color 0.2s ease;
 }
 
+/* 지금 보는 메뉴: 바탕 없이 밑줄 (두께는 글꼴에 들어 있는 밑줄 두께) */
 .menu a[aria-current='true'] {
-  background: var(--board);
-  color: var(--sea);
+  text-decoration: underline;
+  text-decoration-thickness: from-font;
+  text-underline-offset: 8px;
+}
+
+/* 둥근 사각형은 마우스를 올렸을 때만. 손가락으로 누르는 기기는 누른 뒤에도 남아 있지 않게 뺀다 */
+@media (hover: hover) {
+  .header-sea .logo:hover,
+  .header-sea .menu a:hover {
+    background: var(--sand-16);
+  }
+
+  .header-sand .logo:hover,
+  .header-sand .menu a:hover,
+  .header-shore .logo:hover,
+  .header-shore .menu a:hover {
+    background: var(--sea-08);
+  }
 }
 
 @media (max-width: 480px) {
@@ -204,8 +232,19 @@ a {
 
 @media (prefers-reduced-motion: reduce) {
   .header,
+  .logo,
   .menu a {
     transition: none;
+  }
+
+  /* 움직임 줄이기에서는 해변 그림이 없어 밝은 물가도 없다 → 바다 위 메뉴 그대로 */
+  .header-shore {
+    color: var(--sand);
+  }
+
+  .header-shore .logo,
+  .header-shore .menu a {
+    text-shadow: 0 0 4px var(--sea), 0 0 12px var(--sea), 0 0 24px var(--sea-70);
   }
 }
 

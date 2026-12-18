@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { activeSection, headerTone } from '@/lib/sections'
-import { seaEdge, shoreSandFrom } from '@/lib/scene'
+import { activeSection, headerTone, type HeaderTone } from '@/lib/sections'
+import { seaEdge, shoreLightFrom, shoreSandFrom } from '@/lib/scene'
 
 const LINKS = [
   { id: 'about', label: 'About' },
@@ -13,7 +13,7 @@ const IDS = ['top', ...LINKS.map(l => l.id)]
 
 export default function Header() {
   const [active, setActive] = useState('top')
-  const [tone, setTone] = useState<'sea' | 'sand'>('sea')
+  const [tone, setTone] = useState<HeaderTone>('sea')
 
   useEffect(() => {
     let frame = 0
@@ -29,12 +29,14 @@ export default function Header() {
       })
       // 바다가 끝나는 곳: 장면 안에서 모래가 올라온 윗선 (장면 계산과 같은 식을 써서 한 박자 늦지 않게)
       const sea = document.getElementById('top')
-      const seaBottom = sea
-        ? seaEdge(sea.getBoundingClientRect().top + window.scrollY, sea.offsetHeight, window.innerHeight, window.scrollY, shoreSandFrom)
-        : 0
+      const edge = (from: number) =>
+        sea ? seaEdge(sea.getBoundingClientRect().top + window.scrollY, sea.offsetHeight, window.innerHeight, window.scrollY, from) : 0
+      const seaBottom = edge(shoreSandFrom)
+      // 해변 그림의 밝은 물가: 메뉴에 바탕이 없으니 그 위에서는 글자를 바다색으로 (2026-12-18)
+      const lightTop = edge(shoreLightFrom)
       const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2
       setActive(activeSection(tops, window.scrollY, headerH, atBottom))
-      setTone(headerTone(window.scrollY, seaBottom, headerH))
+      setTone(headerTone(window.scrollY, seaBottom, headerH, lightTop))
     }
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(measure)
