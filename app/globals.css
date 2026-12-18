@@ -333,6 +333,15 @@ a {
   object-position: 50% 100%;
 }
 
+/* 해변 그림의 물가만 일렁이게 다시 그리는 캔버스 (components/useShoreRipple.ts). 아래 모래로 이어지는 흐림(::after)은 그 위에 얹힌다 */
+.shore-gl {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
 .shore::after {
   content: '';
   position: absolute;

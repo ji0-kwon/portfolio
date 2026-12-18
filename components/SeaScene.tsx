@@ -9,6 +9,7 @@ import { seaShows } from '@/lib/foam'
 import { drawWake, fitCanvas, makeDot } from '@/lib/sceneCanvas'
 import { hero } from '@/lib/hero'
 import { useSceneSteps } from './useSceneSteps'
+import { useShoreRipple } from './useShoreRipple'
 
 /** 장면 값 → CSS 변수. 파도(wave)·카메라(camera)는 캔버스가 그려서 CSS 변수가 없다 */
 const VARS: Partial<Record<keyof Scene, string>> = {
@@ -50,9 +51,13 @@ export default function SeaScene() {
   const seaImgRef = useRef<HTMLImageElement>(null)
   const glRef = useRef<HTMLCanvasElement>(null)
   const wakeRef = useRef<HTMLCanvasElement>(null)
+  const shoreGlRef = useRef<HTMLCanvasElement>(null)
+  const shoreImgRef = useRef<HTMLImageElement>(null)
 
   // 스크롤 한 번에 한 장면씩 (첫 화면 → 서서 타는 서퍼와 뜻 → 해변)
   useSceneSteps(sectionRef)
+  // About 위에 걸친 해변 그림의 물가도 일렁이게 (바다 캔버스가 쉴 때만, 보이는 물가 줄만)
+  useShoreRipple(sectionRef, stageRef, shoreGlRef, shoreImgRef)
 
   useEffect(() => {
     const section = sectionRef.current
@@ -291,8 +296,10 @@ export default function SeaScene() {
           <div className="shore">
             <picture>
               <source media="(max-aspect-ratio: 4/5)" srcSet="/images/shore-phone.webp" />
-              <img src="/images/shore.webp" alt="" fetchPriority="low" />
+              <img ref={shoreImgRef} src="/images/shore.webp" alt="" fetchPriority="low" />
             </picture>
+            {/* 해변 그림의 물만 일렁이게 다시 그린다. 그리지 않는 줄은 투명이라 위 그림이 그대로 보인다 */}
+            <canvas ref={shoreGlRef} className="shore-gl" />
           </div>
         </div>
         <div className="wrap stage-text">
