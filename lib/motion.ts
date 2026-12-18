@@ -42,3 +42,14 @@ export function coverage(x: number, y: number, front: number, aspect: number): n
   const q = x * aspect * WAVE_DIR[0] + y * WAVE_DIR[1]
   return clamp01((front - q + 0.05) / 0.07)
 }
+
+/**
+ * 해변으로 내려가는 카메라(0~1) → 바다 그림을 더 크게(zoom에 더할 값), 보는 자리(object-position)는 그림 아래쪽(해변 쪽)으로.
+ * 첫 화면은 아주 높은 곳에서 본 바다, 해변 그림은 가까이서 본 그림이라 그 사이를 이어 준다.
+ * 시작 자리 [0.3, 0.5]는 globals.css .sea-bg img의 object-position과 같다.
+ */
+export function descend(camera: number): { zoom: number; pos: [number, number] } {
+  const c = clamp01(camera)
+  const s = c * c * (3 - 2 * c)
+  return { zoom: 0.75 * s, pos: [0.3 + 0.1 * s, 0.5 + 0.25 * s] }
+}

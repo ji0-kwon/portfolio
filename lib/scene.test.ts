@@ -51,3 +51,18 @@ describe('seaEdge (모래가 시작되는 위치)', () => {
     expect(seaEdge(0, 3600, 900, 2700, 0.8)).toBeCloseTo(2700 + 0.8 * 900))
   it('sandFrom이 있어도 구간 끝을 넘지 않는다', () => expect(seaEdge(0, 3600, 900, 3200, 1.5)).toBe(3600))
 })
+
+describe('해변으로 내려가기 (카메라 · 거품 쓸림)', () => {
+  it('가운데 멈춤(서서 타는 서퍼와 뜻)까지는 카메라도 거품도 그대로', () =>
+    expect(sceneAt(0.68)).toMatchObject({ camera: 0, wash: 0, surferScale: 1 }))
+  it('해변이 올라오기 직전부터 카메라가 내려간다', () => {
+    expect(sceneAt(0.78).camera).toBe(0)
+    expect(sceneAt(0.9).camera).toBeGreaterThan(0)
+    expect(sceneAt(1).camera).toBe(1)
+  })
+  it('거품은 해변이 거의 다 올라온 뒤 쓸려 내려간다', () => {
+    expect(sceneAt(0.86).wash).toBe(0)
+    expect(sceneAt(1).wash).toBe(1)
+  })
+  it('카메라가 내려가면 서퍼도 가까워져 조금 커진다', () => expect(sceneAt(1).surferScale).toBeCloseTo(1.35))
+})

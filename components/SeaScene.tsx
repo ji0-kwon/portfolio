@@ -2,15 +2,15 @@
 
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { progressOf, sceneAt, type Scene } from '@/lib/scene'
-import { approach, coverage, frameDue, isPhone, renderScale, waveFront } from '@/lib/motion'
+import { approach, coverage, descend, frameDue, isPhone, renderScale, waveFront } from '@/lib/motion'
 import { createSea, type SeaGl } from '@/lib/seaGl'
 import { emit, ringStrength, stepDrops, wakePower, type Drop } from '@/lib/wake'
-import { edgeMask, seaShows } from '@/lib/foam'
-import { drawWake, fitCanvas, FOAM_HEIGHT, makeDot, paintFoam } from '@/lib/sceneCanvas'
+import { seaShows, washFront, washOpacity } from '@/lib/foam'
+import { drawWake, fitCanvas, makeDot, paintWash, WASH_HEIGHT } from '@/lib/sceneCanvas'
 import { hero } from '@/lib/hero'
 import { useSceneSteps } from './useSceneSteps'
 
-/** 장면 값 → CSS 변수. 파도(wave)는 캔버스가 그려서 CSS 변수가 없다 */
+/** 장면 값 → CSS 변수. 파도(wave)·카메라(camera)는 캔버스가 그리고, 거품 쓸림(wash)은 --wy·--wo로 따로 낸다 */
 const VARS: Partial<Record<keyof Scene, string>> = {
   surferX: '--sx',
   surferY: '--sy',
@@ -27,10 +27,7 @@ const VARS: Partial<Record<keyof Scene, string>> = {
 /** 움직임 줄이기: 첫 화면 하나에 이름·키워드와 뜻·소개를 함께 보인다 */
 const STILL: Scene = { ...sceneAt(0), meanings: 1 }
 
-/** 바다 그림의 object-position (globals.css의 .sea-bg img와 같게) */
-const SEA_POS: [number, number] = [0.3, 0.5]
-
-type Extra = { cover: number; bx: number; by: number; br: number }
+type Extra = { cover: number; bx: number; by: number; br: number; wash: number }
 
 function varsOf(scene: Scene, extra: Extra): Record<string, string> {
   const out: Record<string, string> = {}
@@ -39,13 +36,12 @@ function varsOf(scene: Scene, extra: Extra): Record<string, string> {
   out['--bx'] = String(extra.bx)
   out['--by'] = String(extra.by)
   out['--br'] = String(extra.br)
+  out['--wy'] = String(washFront(extra.wash) * 100)
+  out['--wo'] = String(washOpacity(extra.wash))
   return out
 }
 
-const REST: Extra = { cover: 0, bx: 0, by: 0, br: 0 }
-
-/** 해변 층 윗부분을 물결 모양으로 가리는 마스크 (물결선 위로는 바다가 보인다) */
-const SHORE_MASK = `url("${edgeMask()}")`
+const REST: Extra = { cover: 0, bx: 0, by: 0, br: 0, wash: 0 }
 
 /** CSS의 서퍼 폭 clamp와 같은 계산 (물자국을 보드 꼬리에서 뿌리려고) */
 const fluid = (vw: number, min: number, max: number) => Math.min(max, Math.max(min, min + ((max - min) * (vw - 390)) / 1050))
@@ -90,6 +86,8 @@ export default function SeaScene() {
     let scale = 1
     // 물자국: 스크롤로 서퍼가 움직일 때만 생긴다
     const dot = makeDot()
+    // 해변에서 쓸려 내려가는 거품: 해변 그림의 거품 결 (파도 거품과 같은 조각)
+    const washImg = new Image()
     let drops: Drop[] = []
     let power = 0
     let carry = 0
@@ -114,8 +112,8 @@ export default function SeaScene() {
       redraw = true
       const flat = phone ? 1 : Math.min(window.devicePixelRatio || 1, 2)
       fitCanvas(wakeCanvas, vw, vh, flat)
-      fitCanvas(foamCanvas, vw, vh * FOAM_HEIGHT, flat)
-      paintFoam(foamCanvas, vw, vh, phone ? 500 : 1400, dot)
+      fitCanvas(foamCanvas, vw, vh * WASH_HEIGHT, flat)
+      paintWash(foamCanvas, washImg, vw, vh)
     }
 
     const goal = () => progressOf(top, height, window.innerHeight, window.scrollY)
@@ -135,7 +133,7 @@ export default function SeaScene() {
       const T = now / 1000
       const stroke = Math.sin(T * 2.6)
       const cover = coverage(scene.surferX / 100, scene.surferY / 100, front, aspect)
-      apply(varsOf(scene, { cover, bx: stroke * 4, by: Math.sin(T * 1.5) * 4, br: stroke * 1.2 }))
+      apply(varsOf(scene, { cover, bx: stroke * 4, by: Math.sin(T * 1.5) * 4, br: stroke * 1.2, wash: scene.wash }))
       const due = frameDue(now, lastDraw, busy, phone)
 
       // 물자국: 출렁임은 빼고 스크롤로 움직인 속도만 본다 (가만히 있으면 생기지 않는다)
@@ -180,15 +178,17 @@ export default function SeaScene() {
         wakeDirty = false
       }
 
-      // 해변이 다 올라와도 물결선 위로 바다 띠가 남는다. 무대가 위로 밀려나 그 띠까지 화면 밖일 때만 그리지 않는다
+      // 해변이 다 올라와도 해변 층 위쪽은 옅어 바다가 비친다. 무대가 위로 밀려나 그 부분까지 화면 밖일 때만 그리지 않는다
       const stageTop = Math.min(0, top + height - vh - window.scrollY)
       const showSea = seaShows(scene.shoreY, stageTop, vh)
+      // 해변으로 내려가는 카메라: 바다가 점점 가까워지고 그림 아래쪽(해변 쪽)을 본다
+      const view = descend(scene.camera)
       if (sea && sea.hasImage() && showSea && (due || redraw)) {
         sea.draw({
           time: T,
           front,
-          zoom: 1.04 + cur * 0.06,
-          pos: SEA_POS,
+          zoom: 1.04 + cur * 0.06 + view.zoom,
+          pos: view.pos,
           drift: [Math.sin(T * 0.25) * 6 * scale, Math.cos(T * 0.2) * 5 * scale],
         })
         lastDraw = now
@@ -234,6 +234,7 @@ export default function SeaScene() {
 
     // 가로·세로 비율이 4/5를 넘나들면 <picture>가 다른 그림을 불러온다 → 캔버스도 새 그림으로
     const onImage = () => sea?.setImage(seaImg)
+    const onWash = () => paintWash(foamCanvas, washImg, vw, vh)
     // 휴대폰은 주소창이 접히고 펴질 때도 크기 변경이 온다. 루프가 쉬는 중이어도 다시 돌려 지워진 바다를 그린다
     const onResize = () => {
       measure()
@@ -258,6 +259,8 @@ export default function SeaScene() {
     sync()
     io.observe(section)
     seaImg.addEventListener('load', onImage)
+    washImg.addEventListener('load', onWash)
+    washImg.src = '/images/wave-foam.webp'
     window.addEventListener('resize', onResize)
     window.addEventListener('scroll', resume, { passive: true })
     glCanvas.addEventListener('webglcontextlost', onLost)
@@ -267,6 +270,7 @@ export default function SeaScene() {
     return () => {
       io.disconnect()
       seaImg.removeEventListener('load', onImage)
+      washImg.removeEventListener('load', onWash)
       window.removeEventListener('resize', onResize)
       window.removeEventListener('scroll', resume)
       glCanvas.removeEventListener('webglcontextlost', onLost)
@@ -296,7 +300,7 @@ export default function SeaScene() {
         <img className="surfer surfer-ride" src="/images/surfer-ride.webp" alt="" width={900} height={681} />
         {/* 해변: 물결선 아래로 해변 그림, 물결선을 따라 거품. 함께 올라와 About의 모래로 이어진다 */}
         <div className="shore-move" aria-hidden="true">
-          <div className="shore" style={{ maskImage: SHORE_MASK, WebkitMaskImage: SHORE_MASK }}>
+          <div className="shore">
             <picture>
               <source media="(max-aspect-ratio: 4/5)" srcSet="/images/shore-phone.webp" />
               <img src="/images/shore.webp" alt="" fetchPriority="low" />

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { approach, isPhone, renderScale, frameDue, waveFront, coverage, WAVE_DIR, WAVE_LENGTH } from './motion'
+import { approach, isPhone, renderScale, frameDue, waveFront, coverage, descend, WAVE_DIR, WAVE_LENGTH } from './motion'
 
 describe('approach (진행률이 스크롤을 부드럽게 따라감)', () => {
   it('시간이 안 흐르면 그대로', () => expect(approach(0.2, 0.8, 0)).toBe(0.2))
@@ -41,4 +41,19 @@ describe('waveFront (파도 앞선 위치)', () => {
 describe('coverage (파도가 서퍼를 덮은 정도)', () => {
   it('앞선이 아직 멀면 0', () => expect(coverage(0.55, 0.54, 0, 1.6)).toBe(0))
   it('앞선이 지나가면 1', () => expect(coverage(0.55, 0.54, 2, 1.6)).toBe(1))
+})
+
+describe('descend (해변으로 내려가는 카메라: 바다 그림 확대와 보는 자리)', () => {
+  it('내려가기 전에는 그대로', () => expect(descend(0)).toEqual({ zoom: 0, pos: [0.3, 0.5] }))
+  it('다 내려가면 바다가 크게(가깝게) 보이고, 그림 아래쪽(해변 쪽)을 본다', () => {
+    const end = descend(1)
+    expect(end.zoom).toBeCloseTo(0.75)
+    expect(end.pos[1]).toBeGreaterThan(0.5)
+    for (const v of end.pos) expect(v).toBeLessThanOrEqual(1)
+  })
+  it('천천히 시작해 천천히 멈춘다', () => {
+    expect(descend(0.1).zoom).toBeLessThan(0.075)
+    expect(descend(0.5).zoom).toBeCloseTo(0.375)
+    expect(descend(0.9).zoom).toBeGreaterThan(0.675)
+  })
 })

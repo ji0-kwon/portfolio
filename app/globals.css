@@ -320,22 +320,20 @@ a {
 
 .shore {
   background: var(--sand);
-  -webkit-mask-size: 100% 100%;
-  mask-size: 100% 100%;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
+  /* 위쪽 30%는 옅게 바다에 섞인다 (물과 물이 이어지게, 거품 줄 없이). lib/foam.ts SEA_BAND와 같게 */
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 30%);
+  mask-image: linear-gradient(to bottom, transparent, #000 30%);
 }
 
-/* 물결선을 따라 미리 그려 둔 거품. 해변 층 윗선보다 18% 위에서 시작하고, 좌우로 살짝 흔들린다 */
+/* 해변이 다 올라오면 해변 그림의 거품 결이 모래 쪽(아래)으로 쓸려 내려가며 사라진다. 아래 끝이 앞선 (높이는 WASH_HEIGHT) */
 .foam {
   position: absolute;
-  top: -18%;
+  top: calc(var(--wy, 32) * 1% - 36%);
   left: -1%;
   width: 102%;
-  height: 42%;
+  height: 36%;
   animation: foam-sway 3.2s ease-in-out infinite alternate;
-  /* 해변이 올라오기 시작할 때 나타난다 (첫 화면 아래에 거품 점이 비치지 않게) */
-  opacity: clamp(0, (100 - var(--shore)) / 4, 1);
+  opacity: var(--wo, 0);
 }
 
 @keyframes foam-sway {
