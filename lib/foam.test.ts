@@ -1,18 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { seaShows, washFront, washOpacity } from './foam'
-
-describe('거품 쓸림 (해변이 올라온 뒤 거품이 모래 쪽으로 내려간다)', () => {
-  it('앞선이 해변 그림의 물 쪽에서 모래 앞까지 내려간다', () => {
-    expect(washFront(0)).toBeCloseTo(0.32)
-    expect(washFront(1)).toBeCloseTo(0.8)
-    expect(washFront(0.5)).toBeGreaterThan(washFront(0.2))
-  })
-  it('나타났다가 모래에 닿으며 사라진다 (해변 장면에서 멈추면 안 보인다)', () => {
-    expect(washOpacity(0)).toBe(0)
-    expect(washOpacity(0.4)).toBe(1)
-    expect(washOpacity(1)).toBe(0)
-  })
-})
+import { seaShows } from './foam'
 
 describe('seaShows (바다가 화면에 보이는가: 다 보이면 그린다)', () => {
   const h = 900

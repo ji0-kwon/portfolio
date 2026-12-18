@@ -325,26 +325,6 @@ a {
   mask-image: linear-gradient(to bottom, transparent, #000 30%);
 }
 
-/* 해변이 다 올라오면 해변 그림의 거품 결이 모래 쪽(아래)으로 쓸려 내려가며 사라진다. 아래 끝이 앞선 (높이는 WASH_HEIGHT) */
-.foam {
-  position: absolute;
-  top: calc(var(--wy, 32) * 1% - 36%);
-  left: -1%;
-  width: 102%;
-  height: 36%;
-  animation: foam-sway 3.2s ease-in-out infinite alternate;
-  opacity: var(--wo, 0);
-}
-
-@keyframes foam-sway {
-  from {
-    transform: translateX(-6px);
-  }
-  to {
-    transform: translateX(6px);
-  }
-}
-
 .shore img {
   display: block;
   width: 100%;

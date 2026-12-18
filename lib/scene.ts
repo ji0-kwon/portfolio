@@ -23,14 +23,12 @@ export type Scene = {
   shoreY: number
   /** 해변으로 내려가는 카메라 0~1 (바다 그림이 점점 가까워진다) */
   camera: number
-  /** 해변이 올라온 뒤 거품이 모래 쪽으로 쓸려 내려가는 진행 0~1 */
-  wash: number
 }
 
 /**
  * 바다 장면 키프레임. 위치는 화면 너비·높이의 %, 기울기는 도(°).
  * 엎드려 노 젓기 → 파도가 밀려와 덮음 → 서서 타며 다시 나타남 → 같은 자리에 키워드와 뜻
- * → 카메라가 내려가듯 바다가 가까워지며 해변이 올라옴 → 거품이 모래 쪽으로 쓸려 내려감
+ * → 카메라가 내려가듯 바다가 가까워지며 해변이 올라옴 (해변 위쪽은 바다에 옅게 섞임)
  */
 export const tracks: Record<keyof Scene, Track> = {
   surferX: [[0, 70], [0.3, 55], [0.36, 55], [0.37, 42], [0.76, 64], [1, 68]],
@@ -45,7 +43,6 @@ export const tracks: Record<keyof Scene, Track> = {
   meanings: [[0, 0], [0.52, 0], [0.6, 1], [0.76, 1], [0.8, 0], [1, 0]],
   shoreY: [[0, 100], [0.8, 100], [1, 0]],
   camera: [[0, 0], [0.78, 0], [1, 1]],
-  wash: [[0, 0], [0.86, 0], [1, 1]],
 }
 
 export function valueAt(track: Track, p: number): number {
