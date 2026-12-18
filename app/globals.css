@@ -454,12 +454,11 @@ a {
   align-items: center;
 }
 
-/* 세로 사진 220×280 (지영님 지정) */
+/* 세로 사진 3:4(cover). PC는 높이를 오른쪽 글 높이(--about-h, About.tsx가 잼)와 같게 */
 .about-photo {
   display: block;
-  width: 220px;
-  height: auto;
-  aspect-ratio: 220 / 280;
+  height: var(--about-h, 176px);
+  width: calc(var(--about-h, 176px) * 3 / 4);
   object-fit: cover;
   border-radius: var(--radius);
 }
@@ -580,10 +579,12 @@ a.card:hover {
     gap: 32px;
   }
 
-  /* 휴대폰: 같은 비율로 폭을 꽉 채운다 (큰 태블릿에서 화면을 넘지 않게 480px까지) */
+  /* 휴대폰: 글이 사진 아래로 가므로 높이를 맞추지 않고, 3:4로 폭을 꽉 채운다 (큰 태블릿에서 너무 커지지 않게 480px까지) */
   .about-photo {
     width: 100%;
     max-width: 480px;
+    height: auto;
+    aspect-ratio: 3 / 4;
   }
 
   .cards {
