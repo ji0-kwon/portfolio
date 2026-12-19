@@ -4,7 +4,7 @@ export default function Contact() {
       <div className="wrap contact-inner">
         <div className="contact-head">
           {/* 지영님이 AI로 만든 그림: 보드를 들고 바다를 보는 서퍼 (장식, 제목 옆에 작게) */}
-          <img className="contact-surfer" src="/images/surfer-stand.webp" alt="" width={480} height={1056} loading="lazy" />
+          <img className="contact-surfer" src="/images/surfer-stand.webp" alt="" width={480} height={1051} loading="lazy" />
           <h2 id="contact-title" className="display section-title">Contact me</h2>
         </div>
         <p className="muted">이메일 · GitHub 자리</p>

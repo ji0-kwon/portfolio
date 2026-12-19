@@ -289,8 +289,8 @@ export default function SeaScene() {
         <canvas ref={glRef} className="sea-gl" aria-hidden="true" />
         {/* 서퍼 뒤 물자국과 쉬는 동안의 물결 고리 */}
         <canvas ref={wakeRef} className="wake" aria-hidden="true" />
-        <img className="surfer surfer-paddle" src="/images/surfer-paddle.webp" alt="" width={900} height={501} />
-        <img className="surfer surfer-ride" src="/images/surfer-ride.webp" alt="" width={900} height={681} />
+        <img className="surfer surfer-paddle" src="/images/surfer-paddle.webp" alt="" width={900} height={539} />
+        <img className="surfer surfer-ride" src="/images/surfer-ride.webp" alt="" width={900} height={891} />
         {/* 해변: 위쪽은 바다에 옅게 섞이고, 올라와 About의 모래로 이어진다 */}
         <div className="shore-move" aria-hidden="true">
           <div className="shore">
