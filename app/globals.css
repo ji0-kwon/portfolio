@@ -906,6 +906,119 @@ a.card:active {
   margin-block: 48px;
 }
 
+/* 번호 이름표와 왼쪽 목차 (2026-12-19 Norrø 참고: 목차와 번호만) */
+.case-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 목차를 눌러 이동하면 메뉴 아래 32px을 띄우고 멈춘다 */
+.case-summary,
+.case-h2 {
+  scroll-margin-top: 32px;
+}
+
+.case-toc {
+  display: none;
+}
+
+@media (min-width: 1280px) {
+  /* 글 줄기는 지금 자리 그대로 두고, 그 왼쪽 빈자리를 목차 칸으로 쓴다 */
+  .case-body {
+    display: grid;
+    grid-template-columns: calc((100% - var(--text-max)) / 2) minmax(0, 1fr);
+  }
+
+  .case-toc {
+    display: block;
+    position: sticky;
+    top: calc(var(--header-h) + 48px);
+    align-self: start;
+    margin-top: var(--case-gap);
+    padding-right: 32px;
+  }
+
+  .case-main .case-h2,
+  .case-main .prose,
+  .case-main > .case-section > .case-figure {
+    max-width: var(--text-max);
+    margin-inline: 0;
+  }
+
+  /* 넓은 그림(스토리보드, 장면 6장, 결과 숫자)은 글 왼쪽 끝에서 오른쪽 끝까지 */
+  .case-main > .case-section > .case-figure:has(> .wide, > .stats, > .scroll) {
+    max-width: none;
+  }
+
+  .case-main .back-bottom {
+    margin-left: 0;
+  }
+
+  /* 목차 칸만큼 좁아진 결과 숫자 칸: "약 1분 33초"가 한 줄에 들어가게 */
+  .case-main .stats dl > div {
+    padding: 20px;
+  }
+
+  .case-main .stats dd {
+    font-size: 32px;
+  }
+}
+
+.case-toc-title {
+  margin: 0;
+}
+
+.case-toc ol {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.case-toc a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  color: var(--sea-70);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  line-height: 1.5;
+  text-decoration: none;
+  transition: color 0.3s ease;
+}
+
+/* 지금 구간 줄표: 메뉴 밑줄과 같은 1px, 같은 움직임 */
+.case-toc a::before {
+  content: '';
+  flex: none;
+  width: 16px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.6s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.case-toc a[aria-current='true'] {
+  color: var(--sea);
+}
+
+.case-toc a[aria-current='true']::before {
+  transform: scaleX(1);
+}
+
+@media (hover: hover) {
+  .case-toc a:hover {
+    color: var(--sea);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .case-toc a,
+  .case-toc a::before {
+    transition: none;
+  }
+}
+
 /* 결과 숫자: 크게 한 번만 */
 .stats dl {
   display: grid;

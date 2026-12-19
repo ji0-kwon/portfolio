@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { parseCase } from './caseContent'
+import { caseSteps, parseCase } from './caseContent'
 
 const MD = `# 스틸스팟 (STILL-SPOT)
 
@@ -132,5 +132,59 @@ describe('라스트원 케이스 글', () => {
 
   it('확인되지 않은 내용 표시가 남아 있지 않다', () => {
     expect(doc.introHtml + body).not.toContain('확인 필요')
+  })
+})
+
+// 2026-12-19 지영님 결정: 두 번째 참고 사이트(Norrø)에서 목차와 번호만 가져오기
+describe('caseSteps (목차와 번호)', () => {
+  const doc = parseCase(`# 제목
+
+> 한 줄
+
+### 문제
+글
+
+### 해결
+글
+
+## 기본 정보
+
+| 항목 | 내용 |
+|---|---|
+| 기간 | 5일 |
+
+## 내 역할 · 판단
+글
+
+## 과정
+글
+
+## 결과
+글
+
+## 배운 점
+글
+
+## 링크
+- 게임: https://example.com
+`)
+
+  it('맨 위 요약의 문제가 01이고, 이어서 본문 구간 순서대로 번호를 붙인다', () => {
+    expect(caseSteps(doc)).toEqual([
+      { id: 's0', num: '01', title: '문제' },
+      { id: 's1', num: '02', title: '내 역할 · 판단' },
+      { id: 's2', num: '03', title: '과정' },
+      { id: 's3', num: '04', title: '결과' },
+      { id: 's4', num: '05', title: '배운 점' },
+    ])
+  })
+
+  it('링크 구간은 번호와 목차에서 뺀다', () => {
+    expect(caseSteps(doc).map(s => s.title)).not.toContain('링크')
+  })
+
+  it('요약에 문제가 없는 글은 본문 구간부터 01이다', () => {
+    const steps = caseSteps(parseCase('# 제목\n\n> 한 줄\n\n## 과정\n글\n\n## 링크\n- a'))
+    expect(steps).toEqual([{ id: 's1', num: '01', title: '과정' }])
   })
 })

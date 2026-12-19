@@ -4,7 +4,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import CaseMedia from '@/components/CaseMedia'
-import { parseCase, type CaseDoc, type CaseSection } from '@/lib/caseContent'
+import CaseToc from '@/components/CaseToc'
+import { caseSteps, parseCase, type CaseDoc, type CaseSection, type CaseStep } from '@/lib/caseContent'
 import { projects, getProject, type Project } from '@/lib/projects'
 
 export const dynamicParams = false
@@ -48,7 +49,18 @@ const Html = ({ html, className }: { html: string; className?: string }) => (
 )
 
 // 참고 사이트 구조 (2026-12-19 지영님 결정): 돌아가기 → 제목과 큰 한 줄 설명 → 큰 대표 그림 → 요약 두 칸(문제·해결 | 기본 정보) → 그림
-function Cover({ project, doc }: { project: Project; doc: CaseDoc }) {
+// 번호 이름표: "02 — 과정" (Norrø 참고)
+const Num = ({ step }: { step?: CaseStep }) =>
+  step ? (
+    <>
+      <span className="case-num">{step.num}</span> —{' '}
+    </>
+  ) : null
+
+function Cover({ project, doc, problem }: { project: Project; doc: CaseDoc; problem?: CaseStep }) {
+  const intro = problem
+    ? doc.introHtml.replace('<h3>문제</h3>', `<h3><span class="case-num">${problem.num}</span> — 문제</h3>`)
+    : doc.introHtml
   return (
     <>
       <header className="case-cover">
@@ -60,8 +72,8 @@ function Cover({ project, doc }: { project: Project; doc: CaseDoc }) {
       <div className="case-hero">
         <CaseMedia project={project} eager />
       </div>
-      <div className="case-summary">
-        {doc.introHtml && <Html className="case-intro prose" html={doc.introHtml} />}
+      <div className="case-summary" id={problem?.id}>
+        {intro && <Html className="case-intro prose" html={intro} />}
         <dl className="case-meta">
           {doc.meta.map(m => (
             <div key={m.label}>
@@ -79,10 +91,13 @@ function Cover({ project, doc }: { project: Project; doc: CaseDoc }) {
 }
 
 // 구간 제목은 작은 회색 이름표, 글은 680px 한 줄기, 그림은 글보다 넓게
-function Section({ section }: { section: CaseSection }) {
+function Section({ section, step }: { section: CaseSection; step?: CaseStep }) {
   return (
     <section className="case-section" aria-labelledby={section.id}>
-      <h2 id={section.id} className="case-h2">{section.title}</h2>
+      <h2 id={section.id} className="case-h2">
+        <Num step={step} />
+        {section.title}
+      </h2>
       {section.blocks.map((b, i) => (
         <Html key={i} className={b.kind === 'text' ? 'prose' : 'case-figure'} html={b.html} />
       ))}
@@ -95,17 +110,25 @@ export default async function CasePage({ params }: Props) {
   const project = getProject(slug)
   if (!project || !project.ready || !project.file) notFound()
   const doc = parseCase(readFileSync(join(process.cwd(), 'content', project.file), 'utf8'))
+  const steps = caseSteps(doc)
+  const stepOf = (id: string) => steps.find(s => s.id === id)
 
   return (
     <>
       <CaseHeader />
       <main className="case">
         <div className="wrap">
-          <Cover project={project} doc={doc} />
-          {doc.sections.map(s => (
-            <Section key={s.id} section={s} />
-          ))}
-          <Link className="back back-bottom" href="/#projects">← Projects로 돌아가기</Link>
+          <Cover project={project} doc={doc} problem={stepOf('s0')} />
+          {/* 본문: PC(1280px 이상)에서는 왼쪽 목차 + 글 줄기 */}
+          <div className="case-body">
+            <CaseToc steps={steps} />
+            <div className="case-main">
+              {doc.sections.map(s => (
+                <Section key={s.id} section={s} step={stepOf(s.id)} />
+              ))}
+              <Link className="back back-bottom" href="/#projects">← Projects로 돌아가기</Link>
+            </div>
+          </div>
         </div>
       </main>
     </>

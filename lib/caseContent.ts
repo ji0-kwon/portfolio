@@ -101,3 +101,17 @@ export function parseCase(src: string): CaseDoc {
   doc.introHtml = intro.length ? render(intro) : ''
   return doc
 }
+
+export type CaseStep = { id: string; num: string; title: string }
+
+/**
+ * 왼쪽 목차와 구간 번호 (2026-12-19 Norrø 참고, 지영님 결정).
+ * 맨 위 요약에 '문제'가 있으면 01(id s0)이고, 본문 구간이 차례로 이어진다. 링크는 번호를 붙이지 않는다.
+ */
+export function caseSteps(doc: CaseDoc): CaseStep[] {
+  const items = [
+    ...(/<h3>문제<\/h3>/.test(doc.introHtml) ? [{ id: 's0', title: '문제' }] : []),
+    ...doc.sections.filter(s => s.title !== '링크').map(s => ({ id: s.id, title: s.title })),
+  ]
+  return items.map((s, i) => ({ ...s, num: String(i + 1).padStart(2, '0') }))
+}
