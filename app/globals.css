@@ -632,6 +632,66 @@ a.card:active {
   flex: none;
 }
 
+/* 이메일 · GitHub 한 줄 (2026-12-19 지영님 선택 C안). 누르기 쉽게 위아래 12px씩 넓히고,
+   마우스를 올리면 메뉴와 같은 파도 밑줄이 왼쪽에서 오른쪽으로 그어진다 */
+.contact-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  font-size: var(--fs-body);
+  font-weight: 500;
+  color: var(--sea);
+}
+
+.contact-dot {
+  margin-inline: 12px;
+  color: var(--sea-70);
+}
+
+.contact-links a {
+  position: relative;
+  display: inline-block;
+  padding-block: 12px;
+  text-decoration: none;
+}
+
+.contact-links a::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.6s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@media (hover: hover) {
+  .contact-links a:hover::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-links a::after {
+    transition: none;
+  }
+}
+
+/* 화면에는 안 보이고 화면 읽기 프로그램만 읽는 글자 */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* 장면 끝 해변 그림(위 물 → 아래 모래)을 위아래로 뒤집어 모래사장 → 바다. 위쪽은 모래색에 스며든다 */
 .contact-sea {
   position: absolute;

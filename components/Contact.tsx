@@ -1,3 +1,5 @@
+import { CONTACTS } from '@/lib/contact'
+
 export default function Contact() {
   return (
     <section id="contact" className="beach contact" aria-labelledby="contact-title">
@@ -7,7 +9,30 @@ export default function Contact() {
           <img className="contact-surfer" src="/images/surfer-stand.webp" alt="" width={480} height={1051} loading="lazy" />
           <h2 id="contact-title" className="display section-title">Contact me</h2>
         </div>
-        <p className="muted">이메일 · GitHub 자리</p>
+        {/* 이메일 · GitHub를 한 줄로 (2026-12-19 지영님 선택 C안) */}
+        <p className="contact-links">
+          {CONTACTS.map((c, i) => (
+            <span key={c.kind}>
+              {i > 0 && (
+                <span className="contact-dot" aria-hidden="true">
+                  ·
+                </span>
+              )}
+              <a
+                href={c.href}
+                {...(c.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+              >
+                {c.label}
+                {c.external && (
+                  <>
+                    <span aria-hidden="true"> ↗</span>
+                    <span className="sr-only"> (새 창)</span>
+                  </>
+                )}
+              </a>
+            </span>
+          ))}
+        </p>
       </div>
       {/* 장면 끝의 해변 그림을 위아래로 뒤집어, 모래사장에서 바다로 이어지며 페이지가 끝난다 */}
       <div className="contact-sea" aria-hidden="true">
