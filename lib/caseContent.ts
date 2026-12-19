@@ -10,7 +10,10 @@ export type CaseDoc = {
   title: string
   en?: string
   tagline: string
+  /** 첫 구간 앞의 글: 표지 아래 요약(문제·해결) */
   introHtml: string
+  /** 첫 구간 앞의 그림: 요약 아래에 넓게 */
+  introFigures: string[]
   meta: CaseMeta[]
   sections: CaseSection[]
 }
@@ -41,7 +44,7 @@ function render(tokens: Token[]): string {
 const isFigure = (t: Token) => t.type === 'html' && t.raw.trim().startsWith('<figure')
 
 export function parseCase(src: string): CaseDoc {
-  const doc: CaseDoc = { title: '', tagline: '', introHtml: '', meta: [], sections: [] }
+  const doc: CaseDoc = { title: '', tagline: '', introHtml: '', introFigures: [], meta: [], sections: [] }
   const intro: Token[] = []
   let section: CaseSection | null = null
   let text: Token[] = []
@@ -82,6 +85,7 @@ export function parseCase(src: string): CaseDoc {
 
     if (!section) {
       if (token.type === 'blockquote' && !doc.tagline) doc.tagline = token.text.trim()
+      else if (isFigure(token)) doc.introFigures.push(token.raw.trim())
       else intro.push(token)
       continue
     }

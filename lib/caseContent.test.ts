@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { parseCase } from './caseContent'
 
@@ -6,6 +7,8 @@ const MD = `# 스틸스팟 (STILL-SPOT)
 > 작품 속 장소를 한 곳에서! 스틸스팟
 
 **팀 프로젝트의 영상 파트를 맡았다.** 게임 전체를 혼자 만든 것이 아니다.
+
+<figure class="shots"><img src="/app.webp" alt="게임 화면"></figure>
 
 ## 기본 정보
 
@@ -52,6 +55,11 @@ describe('parseCase', () => {
     expect(doc.introHtml).toContain('<strong>팀 프로젝트의 영상 파트를 맡았다.</strong>')
   })
 
+  it('첫 구간 앞의 그림은 요약 글과 따로 모아, 요약 아래에 넓게 놓는다', () => {
+    expect(doc.introFigures).toEqual(['<figure class="shots"><img src="/app.webp" alt="게임 화면"></figure>'])
+    expect(doc.introHtml).not.toContain('<figure')
+  })
+
   it('기본 정보 표는 표지의 항목 목록이 되고 본문 구간에서는 빠진다', () => {
     expect(doc.meta).toEqual([
       { label: '기간', value: '2026.10.28 - 11.03' },
@@ -83,5 +91,46 @@ describe('parseCase', () => {
 
   it('구간마다 겹치지 않는 id가 붙는다', () => {
     expect(doc.sections.map(s => s.id)).toEqual(['s1', 's2'])
+  })
+})
+
+// 2026-12-19 지영님 결정: 참고 사이트 구조로 과감히 줄이기
+describe('라스트원 케이스 글', () => {
+  const doc = parseCase(readFileSync('content/라스트원.md', 'utf8'))
+  const body = doc.sections.flatMap(s => s.blocks.map(b => b.html)).join('')
+
+  it('맨 위 요약에서 문제와 해결을 먼저 말하고, 팀 프로젝트의 영상 파트라고 밝힌다', () => {
+    expect(doc.introHtml).toContain('<h3>문제</h3>')
+    expect(doc.introHtml).toContain('<h3>해결</h3>')
+    expect(doc.introHtml).toContain('팀 프로젝트')
+    expect(doc.introHtml).toContain('영상 파트')
+  })
+
+  it('문제 다음은 역할·판단 → 과정 → 결과 → 배운 점 → 링크 순서다 (CLAUDE.md)', () => {
+    expect(doc.sections.map(s => s.title)).toEqual(['내 역할 · 판단', '과정', '결과', '배운 점', '링크'])
+  })
+
+  it('요약 아래에 게임 화면 그림 한 덩어리를 둔다', () => {
+    expect(doc.introFigures).toHaveLength(1)
+  })
+
+  it('표는 AI가 한 것 / 내가 결정한 것 하나만 남긴다', () => {
+    expect(body.match(/<table>/g)).toHaveLength(1)
+    expect(body).toContain('AI가 한 것')
+  })
+
+  it('디자인 증거(다른 안과 비교, 고치기 전후 화면)는 그림으로 남긴다', () => {
+    expect(body).toContain('round2-old.webp')
+    expect(body).toContain('fill-before.webp')
+    expect(body).toContain('fill-after.webp')
+  })
+
+  it('숫자 범위의 물결표(~)가 취소선으로 바뀌지 않는다', () => {
+    expect(doc.introHtml + body).not.toContain('<del>')
+    expect(body).toContain('14.9~85.1%')
+  })
+
+  it('확인되지 않은 내용 표시가 남아 있지 않다', () => {
+    expect(doc.introHtml + body).not.toContain('확인 필요')
   })
 })

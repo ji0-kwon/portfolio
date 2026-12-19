@@ -4,7 +4,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import CaseMedia from '@/components/CaseMedia'
-import { parseCase, type CaseBlock, type CaseDoc, type CaseSection } from '@/lib/caseContent'
+import { parseCase, type CaseDoc, type CaseSection } from '@/lib/caseContent'
 import { projects, getProject, type Project } from '@/lib/projects'
 
 export const dynamicParams = false
@@ -47,14 +47,20 @@ const Html = ({ html, className }: { html: string; className?: string }) => (
   <div className={className} dangerouslySetInnerHTML={{ __html: html }} />
 )
 
+// 참고 사이트 구조 (2026-12-19 지영님 결정): 돌아가기 → 제목과 큰 한 줄 설명 → 큰 대표 그림 → 요약 두 칸(문제·해결 | 기본 정보) → 그림
 function Cover({ project, doc }: { project: Project; doc: CaseDoc }) {
   return (
-    <header className="case-cover">
-      <div className="case-cover-text">
-        {doc.en && <p className="small muted">{doc.en}</p>}
+    <>
+      <header className="case-cover">
+        <Link className="back back-top small" href="/#projects">← Projects</Link>
         <h1 className="case-title">{doc.title}</h1>
-        {project.label && <p className="case-label small">{project.label}</p>}
         <p className="case-tagline">{doc.tagline}</p>
+        {project.label && <p className="case-label small">{project.label}</p>}
+      </header>
+      <div className="case-hero">
+        <CaseMedia project={project} eager />
+      </div>
+      <div className="case-summary">
         {doc.introHtml && <Html className="case-intro prose" html={doc.introHtml} />}
         <dl className="case-meta">
           {doc.meta.map(m => (
@@ -65,37 +71,21 @@ function Cover({ project, doc }: { project: Project; doc: CaseDoc }) {
           ))}
         </dl>
       </div>
-      <div className="case-cover-media">
-        <CaseMedia project={project} eager />
-      </div>
-    </header>
+      {doc.introFigures.map((html, i) => (
+        <Html key={i} className="case-figure case-intro-figure" html={html} />
+      ))}
+    </>
   )
 }
 
-// B: 글 덩어리 하나와 그 뒤에 오는 그림들을 한 줄(왼쪽 글, 오른쪽 그림)로 묶는다
-function rows(blocks: CaseBlock[]) {
-  const out: { text: string[]; figures: string[] }[] = []
-  for (const b of blocks) {
-    if (b.kind === 'text' || !out.length) out.push({ text: [], figures: [] })
-    const row = out[out.length - 1]
-    if (b.kind === 'text') row.text.push(b.html)
-    else row.figures.push(b.html)
-  }
-  return out
-}
-
-function Section({ section, layout }: { section: CaseSection; layout: Project['layout'] }) {
+// 구간 제목은 작은 회색 이름표, 글은 680px 한 줄기, 그림은 글보다 넓게
+function Section({ section }: { section: CaseSection }) {
   return (
     <section className="case-section" aria-labelledby={section.id}>
       <h2 id={section.id} className="case-h2">{section.title}</h2>
-      {layout === 'split'
-        ? rows(section.blocks).map((row, i) => (
-            <div key={i} className={row.figures.length ? 'split' : 'split split-text-only'}>
-              <Html className="split-text prose" html={row.text.join('')} />
-              {row.figures.length > 0 && <Html className="split-media" html={row.figures.join('')} />}
-            </div>
-          ))
-        : section.blocks.map((b, i) => <Html key={i} className={b.kind === 'text' ? 'prose' : 'case-figure'} html={b.html} />)}
+      {section.blocks.map((b, i) => (
+        <Html key={i} className={b.kind === 'text' ? 'prose' : 'case-figure'} html={b.html} />
+      ))}
     </section>
   )
 }
@@ -109,13 +99,13 @@ export default async function CasePage({ params }: Props) {
   return (
     <>
       <CaseHeader />
-      <main className={`case case-${project.layout}`}>
+      <main className="case">
         <div className="wrap">
           <Cover project={project} doc={doc} />
           {doc.sections.map(s => (
-            <Section key={s.id} section={s} layout={project.layout} />
+            <Section key={s.id} section={s} />
           ))}
-          <Link className="back" href="/#projects">← Projects로 돌아가기</Link>
+          <Link className="back back-bottom" href="/#projects">← Projects로 돌아가기</Link>
         </div>
       </main>
     </>

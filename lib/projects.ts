@@ -6,8 +6,6 @@ export type Project = {
   ready: boolean
   /** content/ 안의 케이스 글 */
   file?: string
-  /** 상세 페이지 모양: article = 글 한 줄기(A), split = 왼쪽 글 + 오른쪽 그림(B) (2026-12-18 지영님 결정) */
-  layout?: 'article' | 'split'
   /** 카드와 상세 표지에 쓰는 그림. screens = 휴대폰 화면, fill = 칸을 꽉 채우는 장면 */
   images?: string[]
   imageFit?: 'screens' | 'fill'
@@ -24,7 +22,6 @@ export const projects: Project[] = [
     summary: '준비 중',
     ready: false,
     file: '스틸스팟.md',
-    layout: 'article',
   },
   {
     slug: 'lastone',
@@ -33,7 +30,6 @@ export const projects: Project[] = [
     summary: '오프라인 모바일 추리 게임 영상 제작 시스템 설계',
     ready: true,
     file: '라스트원.md',
-    layout: 'split',
     images: [
       '/images/cases/lastone/cover-1.webp',
       '/images/cases/lastone/cover-2.webp',

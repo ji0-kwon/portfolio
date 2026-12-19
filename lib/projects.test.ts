@@ -22,9 +22,8 @@ describe('projects', () => {
   it('없는 주소는 undefined', () => {
     expect(getProject('abc')).toBeUndefined()
   })
-  it('스틸스팟은 글 한 줄기(A), 라스트원은 왼쪽 글 + 오른쪽 그림(B) (2026-12-18 지영님 결정)', () => {
-    expect(getProject('stillspot')?.layout).toBe('article')
-    expect(getProject('lastone')?.layout).toBe('split')
+  it('상세 페이지는 모든 케이스가 같은 모양이라 따로 고르지 않는다 (2026-12-19 참고 사이트 구조로 바꿈)', () => {
+    for (const p of projects) expect(p).not.toHaveProperty('layout')
   })
   it('열리는 케이스는 글 파일과 카드 그림이 있고, 한 줄 설명에 자리 표시가 남아 있지 않다', () => {
     for (const p of projects.filter(p => p.ready)) {
