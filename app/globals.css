@@ -825,13 +825,25 @@ a.card:active {
   padding: 48px 24px;
 }
 
-/* 요약 두 칸: 왼쪽 문제·해결, 오른쪽 기본 정보 */
-.case-summary {
+/* 기본 정보: 제목 아래 한 줄 (PC 네 칸, 휴대폰 두 칸) — 2026-12-19 지영님 요청 */
+.case-meta {
   display: grid;
-  gap: 48px;
-  margin-top: 64px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
+  margin: 32px 0 0;
 }
 
+.case-meta dd {
+  margin: 4px 0 0;
+}
+
+@media (min-width: 1024px) {
+  .case-meta {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* 요약: 문제·해결 한 문단씩. 본문 첫 구간이라 글 줄기를 따른다 */
 .case-summary .prose h3 {
   margin-top: 32px;
   color: var(--sea-70);
@@ -848,33 +860,6 @@ a.card:active {
   font-weight: 500;
 }
 
-.case-meta {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-content: start;
-  gap: 16px 24px;
-  margin: 0;
-}
-
-.case-meta dd {
-  margin: 4px 0 0;
-}
-
-@media (min-width: 1024px) {
-  .case-summary {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-    gap: 96px;
-  }
-
-  .case-meta {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.case-intro-figure {
-  margin-top: 64px;
-}
-
 /* 구간 제목은 작은 회색 이름표, 요점은 그 아래 중간 제목(h3)이 말한다 */
 .case-section {
   margin-top: var(--case-gap);
@@ -884,11 +869,6 @@ a.card:active {
 .case .prose {
   max-width: var(--text-max);
   margin-inline: auto;
-}
-
-.case-summary .prose {
-  max-width: none;
-  margin-inline: 0;
 }
 
 .case-h2 {

@@ -48,7 +48,7 @@ const Html = ({ html, className }: { html: string; className?: string }) => (
   <div className={className} dangerouslySetInnerHTML={{ __html: html }} />
 )
 
-// 참고 사이트 구조 (2026-12-19 지영님 결정): 돌아가기 → 제목과 큰 한 줄 설명 → 큰 대표 그림 → 요약 두 칸(문제·해결 | 기본 정보) → 그림
+// 참고 사이트 구조 (2026-12-19 지영님 결정): 돌아가기 → 제목과 큰 한 줄 설명 → 기본 정보 한 줄 → 큰 대표 그림 (요약은 본문 첫 구간)
 // 번호 이름표: "02 — 과정" (Norrø 참고)
 const Num = ({ step }: { step?: CaseStep }) =>
   step ? (
@@ -57,10 +57,7 @@ const Num = ({ step }: { step?: CaseStep }) =>
     </>
   ) : null
 
-function Cover({ project, doc, problem }: { project: Project; doc: CaseDoc; problem?: CaseStep }) {
-  const intro = problem
-    ? doc.introHtml.replace('<h3>문제</h3>', `<h3><span class="case-num">${problem.num}</span> — 문제</h3>`)
-    : doc.introHtml
+function Cover({ project, doc }: { project: Project; doc: CaseDoc }) {
   return (
     <>
       <header className="case-cover">
@@ -68,12 +65,7 @@ function Cover({ project, doc, problem }: { project: Project; doc: CaseDoc; prob
         <h1 className="case-title">{doc.title}</h1>
         <p className="case-tagline">{doc.tagline}</p>
         {project.label && <p className="case-label small">{project.label}</p>}
-      </header>
-      <div className="case-hero">
-        <CaseMedia project={project} eager />
-      </div>
-      <div className="case-summary" id={problem?.id}>
-        {intro && <Html className="case-intro prose" html={intro} />}
+        {/* 기본 정보는 제목 아래 한 줄 (2026-12-19 지영님 요청) */}
         <dl className="case-meta">
           {doc.meta.map(m => (
             <div key={m.label}>
@@ -82,11 +74,27 @@ function Cover({ project, doc, problem }: { project: Project; doc: CaseDoc; prob
             </div>
           ))}
         </dl>
+      </header>
+      <div className="case-hero">
+        <CaseMedia project={project} eager />
       </div>
-      {doc.introFigures.map((html, i) => (
-        <Html key={i} className="case-figure case-intro-figure" html={html} />
-      ))}
     </>
+  )
+}
+
+// 요약(01 문제 · 해결): 본문 첫 구간으로, 02 바로 위에 온다 (2026-12-19 지영님 요청)
+function Summary({ doc, problem }: { doc: CaseDoc; problem?: CaseStep }) {
+  const intro = problem
+    ? doc.introHtml.replace('<h3>문제</h3>', `<h3><span class="case-num">${problem.num}</span> — 문제</h3>`)
+    : doc.introHtml
+  if (!intro && !doc.introFigures.length) return null
+  return (
+    <section className="case-section case-summary" id={problem?.id} aria-label="요약">
+      {intro && <Html className="case-intro prose" html={intro} />}
+      {doc.introFigures.map((html, i) => (
+        <Html key={i} className="case-figure" html={html} />
+      ))}
+    </section>
   )
 }
 
@@ -118,11 +126,12 @@ export default async function CasePage({ params }: Props) {
       <CaseHeader />
       <main className="case">
         <div className="wrap">
-          <Cover project={project} doc={doc} problem={stepOf('s0')} />
+          <Cover project={project} doc={doc} />
           {/* 본문: PC(1280px 이상)에서는 왼쪽 목차 + 글 줄기 */}
           <div className="case-body">
             <CaseToc steps={steps} />
             <div className="case-main">
+              <Summary doc={doc} problem={stepOf('s0')} />
               {doc.sections.map(s => (
                 <Section key={s.id} section={s} step={stepOf(s.id)} />
               ))}
