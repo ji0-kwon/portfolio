@@ -10,6 +10,8 @@ export type Project = {
   images?: string[]
   imageFit?: 'screens' | 'fill'
   imageAlt?: string
+  /** 상세 배치. columns = 왼쪽 제목 | 오른쪽 글 (Unseen 참고 시안 2026-12-19, 라스트원 최종 2026-12-20) */
+  layout?: 'columns'
 }
 
 // 한 줄 설명은 케이스 글(content/)의 첫 인용문에서 가져왔다
@@ -30,6 +32,8 @@ export const projects: Project[] = [
     summary: '오프라인 모바일 추리 게임 영상 제작 시스템 설계',
     ready: true,
     file: '라스트원.md',
+    // 뼈대를 적용한 시안(라스트원2)을 최종으로 삼음 (2026-12-20 지영님 결정)
+    layout: 'columns',
     images: [
       '/images/cases/lastone/cover-1.webp',
       '/images/cases/lastone/cover-2.webp',
@@ -41,6 +45,12 @@ export const projects: Project[] = [
   { slug: 'final', title: '최종 프로젝트', summary: '준비 중', ready: false },
 ]
 
+// 홈 카드에 나오지 않고 주소로만 여는 시안 (검색에도 안 잡히게 한다)
+// 지금은 없음: 라스트원2 시안은 2026-12-20 최종 라스트원이 됨
+export const drafts: Project[] = []
+
 export function getProject(slug: string): Project | undefined {
-  return projects.find(p => p.slug === slug)
+  return [...projects, ...drafts].find(p => p.slug === slug)
 }
+
+export const isDraft = (slug: string) => drafts.some(p => p.slug === slug)

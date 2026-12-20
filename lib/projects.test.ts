@@ -22,8 +22,15 @@ describe('projects', () => {
   it('없는 주소는 undefined', () => {
     expect(getProject('abc')).toBeUndefined()
   })
-  it('상세 페이지는 모든 케이스가 같은 모양이라 따로 고르지 않는다 (2026-12-19 참고 사이트 구조로 바꿈)', () => {
-    for (const p of projects) expect(p).not.toHaveProperty('layout')
+  it('라스트원은 시안을 최종으로 삼아 왼쪽 제목 | 오른쪽 글 배치를 쓰고, 글은 라스트원.md 하나다 (2026-12-20 지영님 결정)', () => {
+    const p = getProject('lastone')
+    expect(p?.layout).toBe('columns')
+    expect(p?.file).toBe('라스트원.md')
+    expect(p?.title).toBe('라스트원')
+  })
+  it('시안 주소(lastone2)는 더 이상 없다', () => {
+    expect(getProject('lastone2')).toBeUndefined()
+    expect(existsSync('content/라스트원2.md')).toBe(false)
   })
   it('열리는 케이스는 글 파일과 카드 그림이 있고, 한 줄 설명에 자리 표시가 남아 있지 않다', () => {
     for (const p of projects.filter(p => p.ready)) {

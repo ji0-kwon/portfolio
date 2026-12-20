@@ -5,20 +5,28 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import CaseMedia from '@/components/CaseMedia'
 import CaseToc from '@/components/CaseToc'
+import ShatterReveal from '@/components/ShatterReveal'
+import LoopVideos from '@/components/LoopVideos'
+import DragCarousel from '@/components/DragCarousel'
 import { caseSteps, parseCase, type CaseDoc, type CaseSection, type CaseStep } from '@/lib/caseContent'
-import { projects, getProject, type Project } from '@/lib/projects'
+import { drafts, getProject, isDraft, projects, type Project } from '@/lib/projects'
 
 export const dynamicParams = false
 
 export function generateStaticParams() {
-  return projects.filter(p => p.ready).map(p => ({ slug: p.slug }))
+  return [...projects, ...drafts].filter(p => p.ready).map(p => ({ slug: p.slug }))
 }
 
 type Props = { params: Promise<{ slug: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const project = getProject((await params).slug)
-  return project ? { title: project.title, description: project.summary } : {}
+  if (!project) return {}
+  return {
+    title: project.title,
+    description: project.summary,
+    ...(isDraft(project.slug) && { robots: { index: false, follow: false } }),
+  }
 }
 
 const MENU = [
@@ -82,10 +90,10 @@ function Cover({ project, doc }: { project: Project; doc: CaseDoc }) {
   )
 }
 
-// 요약(01 문제 · 해결): 본문 첫 구간으로, 02 바로 위에 온다 (2026-12-19 지영님 요청)
+// 요약(01 배경 · 문제 · 해결): 본문 첫 구간으로, 02 바로 위에 온다. 첫 소제목에 01을 붙인다 (2026-12-19 지영님 요청)
 function Summary({ doc, problem }: { doc: CaseDoc; problem?: CaseStep }) {
   const intro = problem
-    ? doc.introHtml.replace('<h3>문제</h3>', `<h3><span class="case-num">${problem.num}</span> — 문제</h3>`)
+    ? doc.introHtml.replace(`<h3>${problem.title}</h3>`, `<h3><span class="case-num">${problem.num}</span> — ${problem.title}</h3>`)
     : doc.introHtml
   if (!intro && !doc.introFigures.length) return null
   return (
@@ -101,7 +109,7 @@ function Summary({ doc, problem }: { doc: CaseDoc; problem?: CaseStep }) {
 // 구간 제목은 작은 회색 이름표, 글은 680px 한 줄기, 그림은 글보다 넓게
 function Section({ section, step }: { section: CaseSection; step?: CaseStep }) {
   return (
-    <section className="case-section" aria-labelledby={section.id}>
+    <section className={section.title === '링크' ? 'case-section case-links' : 'case-section'} aria-labelledby={section.id}>
       <h2 id={section.id} className="case-h2">
         <Num step={step} />
         {section.title}
@@ -124,7 +132,7 @@ export default async function CasePage({ params }: Props) {
   return (
     <>
       <CaseHeader />
-      <main className="case">
+      <main className={project.layout === 'columns' ? 'case case-cols' : 'case'}>
         <div className="wrap">
           <Cover project={project} doc={doc} />
           {/* 본문: PC(1280px 이상)에서는 왼쪽 목차 + 글 줄기 */}
@@ -137,6 +145,10 @@ export default async function CasePage({ params }: Props) {
               ))}
               <Link className="back back-bottom" href="/#projects">← Projects로 돌아가기</Link>
             </div>
+            {/* 갈라진 그림(.shatter)이 있으면 화면에 들어올 때 조각이 모이게 한다 */}
+            <ShatterReveal />
+            <LoopVideos />
+            <DragCarousel />
           </div>
         </div>
       </main>

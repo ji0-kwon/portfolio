@@ -871,11 +871,36 @@ a.card:active {
   margin-inline: auto;
 }
 
+/* 글자 단계 (2026-12-19 지영님 요청): 구간 제목(01 — 문제) > 소제목(배경, 해결) > 작은 소제목 > 본문 */
 .case-h2 {
+  color: var(--sea);
+  font-size: var(--fs-h3);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.case-h2 .case-num {
   color: var(--sea-70);
-  font-size: var(--fs-small);
+}
+
+.case-section > .case-h2 + * {
+  margin-top: 24px;
+}
+
+.case .prose h3 {
+  font-size: var(--fs-body);
+}
+
+.case .prose h4 {
+  margin-top: 32px;
+  color: var(--sea-70);
+  font-size: var(--fs-body);
   font-weight: 600;
   line-height: 1.5;
+}
+
+.case .prose h4 + * {
+  margin-top: 8px;
 }
 
 .case-section > * + * {
@@ -1143,6 +1168,7 @@ a.card:active {
 }
 
 .shots img,
+.shots video,
 .wide img {
   display: block;
   width: 100%;
@@ -1163,6 +1189,80 @@ a.card:active {
   text-align: center;
 }
 
+/* 두 장 나란히 (라스트원 배경: 문제배경 사진 | 아이폰 목업). 높이를 맞추려고 4:3으로 자른다 */
+.pair .row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.pair .row > div {
+  max-width: none;
+}
+
+.pair img {
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+/* 갈라진 컨셉 그림 (라스트원, 2026-12-19 지영님 요청)
+   같은 그림을 조각 모양(clip-path)대로 겹친다. 화면에 들어오면 조각이 바깥에서 가운데로
+   하나씩 모이고, 다 모이면 원본 한 장이 밑에서 이음매를 메운다.
+   속도: 처음 90ms 간격·0.6초 → 지영님 요청으로 느리게 160ms 간격·0.9초 (2026-12-19) */
+.shatter {
+  --fly: clamp(24px, 4vw, 56px);
+  --step: 160ms;
+  --dur: 900ms;
+}
+
+.shatter .shards {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--sea);
+  box-shadow: 0 0 0 4px var(--sea-08);
+}
+
+.shatter img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.shatter.is-armed .shard {
+  opacity: 0;
+  transform: translate(calc(var(--dx) * var(--fly)), calc(var(--dy) * var(--fly)));
+}
+
+.shatter.is-armed .shard-base {
+  opacity: 0;
+}
+
+.shatter.is-in .shard {
+  opacity: 1;
+  transform: none;
+  transition:
+    transform var(--dur) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i) * var(--step)),
+    opacity 400ms ease-out calc(var(--i) * var(--step));
+}
+
+.shatter.is-in .shard-base {
+  opacity: 1;
+  /* --i = 조각 수: 마지막 조각이 자리 잡은 뒤에 깐다 */
+  transition: opacity 160ms linear calc(var(--i) * var(--step) + var(--dur));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shatter.is-armed .shard,
+  .shatter.is-armed .shard-base {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .case figcaption {
   margin-top: 16px;
   color: var(--sea-70);
@@ -1173,6 +1273,11 @@ a.card:active {
 
 /* 휴대폰: 나란한 그림은 작게 줄이고, 많은 그림은 옆으로 민다 */
 @media (max-width: 720px) {
+  .pair .row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
   .case-hero .media-fill {
     aspect-ratio: 4 / 3;
   }
@@ -1298,4 +1403,191 @@ a.card:active {
   display: flex;
   width: fit-content;
   margin-left: max(0px, calc((100% - var(--text-max)) / 2));
+}
+
+/* ───────── 왼쪽 제목 | 오른쪽 글 (Unseen 참고, 라스트원, 2026-12-19 시안 → 2026-12-20 최종) ─────────
+   구간마다 요점 한 문장(인용문)으로 시작하고, 그림은 두 칸을 가로질러 크게 둔다. */
+
+/* 요점 한 문장: 가운데 정렬 큰 한마디 대신, 왼쪽 정렬 리드 문장 */
+.case-cols .prose blockquote {
+  margin: 0;
+  color: var(--sea);
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
+}
+
+/* 결과 숫자: 가장 큰 숫자 하나를 한 줄 가득, 나머지는 그 아래 */
+.case-cols .stats dl {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.case-cols .stats dl > div:first-child {
+  grid-column: 1 / -1;
+}
+
+.case-cols .stats dl > div:first-child dd {
+  font-size: clamp(48px, calc(48px + 32 * (100vw - 390px) / 1050), 80px);
+  line-height: 1.1;
+}
+
+/* 링크: 둥근 버튼 */
+.case-cols .case-links ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.case-cols .case-links li {
+  margin: 0;
+}
+
+.case-cols .case-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: var(--sea-08);
+  color: var(--sea);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.3s, color 0.3s;
+}
+
+.case-cols .case-links a::after {
+  content: '↗';
+  margin-left: 8px;
+}
+
+@media (hover: hover) {
+  .case-cols .case-links a:hover {
+    background: var(--sea);
+    color: var(--sand);
+  }
+}
+
+@media (max-width: 767px) {
+  .case-cols .stats dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .case-cols .case-main .case-section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    column-gap: 48px;
+    row-gap: 16px;
+    align-items: start;
+  }
+
+  /* 글 덩어리를 풀어서 제목은 왼쪽 칸, 글은 오른쪽 칸에 놓는다 */
+  .case-cols .case-main .case-section > .prose {
+    display: contents;
+  }
+
+  .case-cols .case-main .case-section > *,
+  .case-cols .case-main .case-section > .prose > * {
+    grid-column: 2;
+    max-width: none;
+    margin: 0;
+  }
+
+  .case-cols .case-main .case-section > .case-h2,
+  .case-cols .case-main .case-section > .prose > h3,
+  .case-cols .case-main .case-section > .prose > h4 {
+    grid-column: 1;
+  }
+
+  /* 소제목 줄은 앞 덩어리와 32px 떨어진다 (제목과 첫 글을 같이 내린다) */
+  .case-cols .case-main .case-section > .prose > :is(h3, h4),
+  .case-cols .case-main .case-section > .prose > :is(h3, h4) + * {
+    margin-top: 32px;
+  }
+
+  /* 그림은 두 칸을 가로질러 크게 */
+  .case-cols .case-main .case-section > .case-figure {
+    grid-column: 1 / -1;
+    max-width: none;
+    margin-block: 32px;
+  }
+
+  .case-cols .case-main .back-bottom {
+    margin-left: 0;
+  }
+}
+
+/* 시안: 프롬프트 작성법 장면 6장 (2026-12-19 지영님 요청)
+   테두리·둥근 모서리 없이 크게 놓고, 모든 화면에서 옆으로 넘겨 본다.
+   한 화면에 3장 남짓 보여서, 끝 장이 조금 잘린 것으로 더 있다는 걸 알린다 */
+.case-cols .shots.scroll .row {
+  justify-content: flex-start;
+  gap: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  /* 끝까지 밀어도 브라우저 '뒤로 가기'로 넘어가지 않게 */
+  overscroll-behavior-x: contain;
+  padding-bottom: 12px;
+  /* 캐러셀: 스크롤 막대 대신 끌어서 넘긴다 (2026-12-20 지영님 요청) */
+  scrollbar-width: none;
+}
+
+.case-cols .shots.scroll .row::-webkit-scrollbar {
+  display: none;
+}
+
+/* 마우스가 있는 화면: 잡을 수 있다는 손 모양, 끄는 동안은 쥔 손 */
+@media (hover: hover) and (pointer: fine) {
+  .case-cols .shots.scroll .row {
+    cursor: grab;
+  }
+}
+
+.case-cols .shots.scroll .row.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.case-cols .shots.scroll .row > div {
+  flex: 0 0 30%;
+  max-width: none;
+  scroll-snap-align: start;
+}
+
+.case-cols .shots.scroll img,
+.case-cols .shots.scroll video {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+@media (max-width: 1023px) {
+  .case-cols .shots.scroll .row > div {
+    flex-basis: 40%;
+  }
+}
+
+@media (max-width: 720px) {
+  /* 휴대폰: 화면 끝까지 닿게 넓히고, 한 장씩 딱 멈춘다 */
+  .case-cols .shots.scroll .row {
+    gap: 12px;
+    margin-inline: calc(var(--gutter) * -1);
+    padding: 0 var(--gutter) 12px;
+    scroll-padding-inline: var(--gutter);
+    scroll-snap-type: x mandatory;
+  }
+
+  .case-cols .shots.scroll .row > div {
+    flex-basis: 72%;
+  }
+}
+
+/* 결과 장면 영상 (라스트원): 그림(포스터)과 영상이 같은 칸 크기. 영상 화면도 칸을 꽉 채움 */
+.shots video {
+  aspect-ratio: 600 / 1072;
+  object-fit: cover;
+  background: var(--sea);
 }

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { caseSteps, parseCase } from './caseContent'
 
@@ -94,47 +94,6 @@ describe('parseCase', () => {
   })
 })
 
-// 2026-12-19 지영님 결정: 참고 사이트 구조로 과감히 줄이기
-describe('라스트원 케이스 글', () => {
-  const doc = parseCase(readFileSync('content/라스트원.md', 'utf8'))
-  const body = doc.sections.flatMap(s => s.blocks.map(b => b.html)).join('')
-
-  it('맨 위 요약에서 문제와 해결을 먼저 말하고, 팀 프로젝트의 영상 파트라고 밝힌다', () => {
-    expect(doc.introHtml).toContain('<h3>문제</h3>')
-    expect(doc.introHtml).toContain('<h3>해결</h3>')
-    expect(doc.introHtml).toContain('팀 프로젝트')
-    expect(doc.introHtml).toContain('영상 파트')
-  })
-
-  it('문제 다음은 역할·판단 → 과정 → 결과 → 배운 점 → 링크 순서다 (CLAUDE.md)', () => {
-    expect(doc.sections.map(s => s.title)).toEqual(['내 역할 · 판단', '과정', '결과', '배운 점', '링크'])
-  })
-
-  it('요약 아래에 게임 화면 그림 한 덩어리를 둔다', () => {
-    expect(doc.introFigures).toHaveLength(1)
-  })
-
-  it('표는 AI가 한 것 / 내가 결정한 것 하나만 남긴다', () => {
-    expect(body.match(/<table>/g)).toHaveLength(1)
-    expect(body).toContain('AI가 한 것')
-  })
-
-  it('디자인 증거(다른 안과 비교, 고치기 전후 화면)는 그림으로 남긴다', () => {
-    expect(body).toContain('round2-old.webp')
-    expect(body).toContain('fill-before.webp')
-    expect(body).toContain('fill-after.webp')
-  })
-
-  it('숫자 범위의 물결표(~)가 취소선으로 바뀌지 않는다', () => {
-    expect(doc.introHtml + body).not.toContain('<del>')
-    expect(body).toContain('14.9~85.1%')
-  })
-
-  it('확인되지 않은 내용 표시가 남아 있지 않다', () => {
-    expect(doc.introHtml + body).not.toContain('확인 필요')
-  })
-})
-
 // 2026-12-19 지영님 결정: 두 번째 참고 사이트(Norrø)에서 목차와 번호만 가져오기
 describe('caseSteps (목차와 번호)', () => {
   const doc = parseCase(`# 제목
@@ -183,8 +142,107 @@ describe('caseSteps (목차와 번호)', () => {
     expect(caseSteps(doc).map(s => s.title)).not.toContain('링크')
   })
 
-  it('요약에 문제가 없는 글은 본문 구간부터 01이다', () => {
+  it('요약 맨 위에 배경이 있으면 배경부터 01이고, 문제·해결은 그 안에 든다 (2026-12-19 지영님 요청)', () => {
+    const withBackground = parseCase('# 제목\n\n> 한 줄\n\n### 배경\n글\n\n### 문제\n글\n\n### 해결\n글\n\n## 컨셉\n글\n\n## 링크\n- a')
+    expect(caseSteps(withBackground)).toEqual([
+      { id: 's0', num: '01', title: '배경' },
+      { id: 's1', num: '02', title: '컨셉' },
+    ])
+  })
+
+  it('요약에 제목이 없는 글은 본문 구간부터 01이다', () => {
     const steps = caseSteps(parseCase('# 제목\n\n> 한 줄\n\n## 과정\n글\n\n## 링크\n- a'))
     expect(steps).toEqual([{ id: 's1', num: '01', title: '과정' }])
+  })
+})
+
+// 2026-12-19 뼈대를 적용한 시안(라스트원2)을 2026-12-20 지영님 결정으로 최종 라스트원으로 삼음
+describe('라스트원 케이스 글 (시안을 최종으로)', () => {
+  const doc = parseCase(readFileSync('content/라스트원.md', 'utf8'))
+  const body = (title: string) => doc.sections.find(s => s.title === title)?.blocks.map(b => b.html).join('') ?? ''
+  const visible = doc.sections.flatMap(s => s.blocks.map(b => b.html.replace(/<!--[\s\S]*?-->/g, ''))).join('')
+
+  it('컨셉에는 갈라진 컨셉 그림이 있고, 조각 5개가 같은 한 점(화면 아래 가운데)에서 갈라진다 (2026-12-19 지영님 요청, 그림 교체)', () => {
+    const concept = body('컨셉')
+    const fig = concept.match(/<figure class="shatter">[\s\S]*?<\/figure>/)?.[0] ?? ''
+    expect(fig).toContain('/images/cases/lastone/concept.webp')
+    // 다 모인 뒤 보이는 한 장: 화면 읽기 프로그램용 설명이 있다
+    expect(fig).toMatch(/<img class="shard-base"[^>]*alt="[^"]+"/)
+    const shards = [...fig.matchAll(/<img class="shard" [^>]*clip-path:polygon\(([^)]*)\)/g)]
+    expect(shards).toHaveLength(5)
+    const centers = new Set(shards.map(m => m[1].split(',')[0].trim()))
+    expect([...centers]).toEqual(['49.48% 100.00%'])
+    expect(concept).not.toContain('그림 자리')
+  })
+
+  it('구간은 문제 → 컨셉 → 과정 → 결과 → 링크 순서다 (배운 점은 2026-12-20 지영님이 시안에서 뺌)', () => {
+    expect(doc.sections.map(s => s.title)).toEqual(['문제', '컨셉', '과정', '결과', '링크'])
+  })
+
+  it('링크를 뺀 구간은 모두 요점 한 문장(인용문)으로 시작한다', () => {
+    for (const s of doc.sections.filter(s => s.title !== '링크')) {
+      expect(s.blocks[0].html.trim().startsWith('<blockquote>'), s.title).toBe(true)
+    }
+  })
+
+  it('팀 프로젝트의 영상 파트라고 밝힌다', () => {
+    const meta = Object.fromEntries(doc.meta.map(m => [m.label, m.value]))
+    expect(meta['형태']).toBe('팀 프로젝트')
+    expect(meta['내 역할']).toContain('영상 파트')
+  })
+
+  it('배경 아래에는 문제배경 그림이 있다', () => {
+    const problem = body('문제')
+    expect(problem).toContain('problem-bg.webp')
+    expect(problem.indexOf('problem-bg.webp')).toBeGreaterThan(problem.indexOf('<h3>배경</h3>'))
+    // 문제 구간에는 배경만 둔다: 소제목 문제·해결은 뺀다 (2026-12-20 지영님 요청)
+    expect(problem).not.toContain('<h3>문제</h3>')
+    expect(problem).not.toContain('<h3>해결</h3>')
+    expect(problem).not.toContain('app-title.webp')
+    // 배경 아래 두 칸: 왼쪽 문제배경 사진, 오른쪽 아이폰 목업 (2026-12-19 지영님 요청)
+    const pair = problem.match(/<figure class="wide pair">[\s\S]*?<\/figure>/)?.[0] ?? ''
+    expect(pair.indexOf('problem-bg.webp')).toBeGreaterThan(-1)
+    expect(pair.indexOf('mockup.webp')).toBeGreaterThan(pair.indexOf('problem-bg.webp'))
+    // 라운드 2·3 전후 그림은 시안에서 뺐다 (2026-12-20 지영님 결정)
+    expect(body('과정')).not.toContain('fill-before.webp')
+    // 결과 숫자(stats)는 시안에서 뺐다 (2026-12-20 지영님 결정)
+    expect(body('결과')).not.toContain('class="stats"')
+  })
+
+  it('링크는 버튼으로 보일 짧은 이름을 단다', () => {
+    for (const name of ['게임', 'GitHub', '시연 영상']) expect(body('링크')).toContain(`>${name}</a>`)
+  })
+
+  it('시안 파일(라스트원2.md)은 따로 남기지 않는다 (2026-12-20 지영님 결정)', () => {
+    expect(existsSync('content/라스트원2.md')).toBe(false)
+  })
+
+  it('숫자 범위의 물결표(~)가 취소선으로 바뀌지 않는다', () => {
+    expect(body('과정')).toContain('14.9~85.1%')
+  })
+
+  it('화면에 자리 표시나 확인 필요 글자가 보이지 않는다', () => {
+    for (const s of ['(이미지 삽입)', '(실제 화면)', '확인 필요', '<del>']) expect(visible).not.toContain(s)
+  })
+
+  it('결과의 장면 7개(1번 밤바다 섬은 빼고, CCTV 복도 2장면 추가)는 그 장면만 5초 안으로 반복 재생하는 영상이고, 그 장면 그림이 첫 화면이다 (2026-12-20 지영님 요청)', () => {
+    const result = body('결과')
+    const videos = [...result.matchAll(/<video [^>]*><\/video>/g)].map(m => m[0])
+    const order = [2, 3, 4, 5, 6, 7, 8]
+    expect(videos).toHaveLength(order.length)
+    expect(result).not.toContain('result-1.mp4')
+    videos.forEach((v, i) => {
+      expect(v).toContain(`src="/images/cases/lastone/result-${order[i]}.mp4"`)
+      expect(v).toContain(`poster="/images/cases/lastone/scene-${order[i]}.webp"`)
+      for (const attr of ['autoplay', 'muted', 'loop', 'playsinline']) expect(v).toMatch(new RegExp(`\\s${attr}[\\s>]`))
+      expect(v).toMatch(/aria-label="[^"]+"/)
+    })
+    expect(result).not.toMatch(/<img [^>]*scene-\d\.webp/)
+  })
+
+  it('글은 ~습니다 말투로 쓴다: "~다."로 끝나는 문장이 없다 (2026-12-20 지영님 요청)', () => {
+    const text = visible.replace(/<[^>]+>/g, ' ')
+    const plain = [...text.matchAll(/[^.\s]*(?<!니)다\./g)].map(m => m[0])
+    expect(plain).toEqual([])
   })
 })
