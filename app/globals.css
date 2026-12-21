@@ -329,20 +329,22 @@ a:not(.logo, .card):active {
   will-change: transform, opacity;
 }
 
-/* 엎드려 노 젓는 서퍼: 쉬는 동안 살짝 출렁이고(--bx --by --br), 파도에 덮이면(--cv) 작아지며 사라진다 */
+/* 엎드려 노 젓는 서퍼: 쉬는 동안 살짝 출렁이고(--bx --by --br), 파도에 덮이면(--cv) 작아지며 사라진다.
+   크기는 --ss를 따른다 (첫 화면 시안: 0.75배) */
 .surfer-paddle {
   width: clamp(100px, calc(100px + 112 * (100cqw - 390px) / 1050), 212px);
   opacity: calc(var(--pa) * (1 - var(--cv)));
   transform: translate(calc(var(--sx) * 1cqw - 50% + var(--bx) * 1px), calc(var(--sy) * 1cqh - 50% + var(--by) * 1px))
-    rotate(calc((var(--sr) + var(--br)) * 1deg)) scale(calc(1 - var(--cv) * 0.2));
+    rotate(calc((var(--sr) + var(--br)) * 1deg)) scale(calc(var(--ss) * (1 - var(--cv) * 0.2)));
 }
 
-/* 파도 뒤 서서 타는 서퍼: 보드 앞이 해변 쪽(오른쪽 아래)을 보게 뒤집어 기울인다 */
+/* 파도 뒤 서서 타는 서퍼: 보드 앞이 해변 쪽(오른쪽 아래)을 보게 뒤집어 기울인다.
+   타는 동안 보드를 좌우로 살짝 꺾으며 기울고 오르내린다 (--rx --ry --rr, 12-21 지영님 요청) */
 .surfer-ride {
   width: clamp(112px, calc(112px + 120 * (100cqw - 390px) / 1050), 232px);
   opacity: var(--ri);
-  transform: translate(calc(var(--sx) * 1cqw - 50%), calc(var(--sy) * 1cqh - 50%)) rotate(calc(var(--sr) * 1deg + 35deg))
-    scale(calc(var(--ss) * -1), var(--ss));
+  transform: translate(calc(var(--sx) * 1cqw - 50% + var(--rx) * 1px), calc(var(--sy) * 1cqh - 50% + var(--ry) * 1px))
+    rotate(calc((var(--sr) + var(--rr)) * 1deg + 35deg)) scale(calc(var(--ss) * -1), var(--ss));
 }
 
 /* 해변: 아래에서 올라와 화면을 덮는다. 위쪽은 물결선 모양으로 잘리고(마스크는 SeaScene에서 붙임), 아랫부분은 About의 모래색으로 이어진다.
@@ -390,6 +392,15 @@ a:not(.logo, .card):active {
 .stage-text {
   position: absolute;
   inset: 22% 0 auto;
+  /* 첫 화면 글과 두 번째 화면 글을 같은 칸에 겹친다 */
+  display: grid;
+  align-items: start;
+}
+
+.hero-first,
+.hero-second {
+  grid-area: 1 / 1;
+  min-width: 0;
 }
 
 /* 세로가 짧은 휴대폰: 글을 메뉴 바로 아래로 올려 서퍼와 겹치지 않게 한다 */
@@ -413,7 +424,7 @@ a:not(.logo, .card):active {
   transform: translateX(-50%);
 }
 
-/* 움직임 줄이기: 장면은 첫 화면 하나로 멈추고 두 문장을 함께 보여 준다 */
+/* 움직임 줄이기: 장면은 첫 화면(큰 제목과 이름) 하나로 멈춘다 */
 @media (prefers-reduced-motion: reduce) {
   /* 무대를 고정하지 않고 구간 높이 = 무대 높이로 둔다 (휴대폰 주소창이 접혀도 About을 덮지 않게) */
   .sea-scene {
@@ -439,25 +450,60 @@ a:not(.logo, .card):active {
   }
 }
 
-.hero-name {
-  margin-bottom: 16px;
-  font-size: var(--fs-small);
-  font-weight: 500;
-  color: var(--sand-70);
+/* 첫 화면 큰 제목 (지영님 피그마 시안: 1440에서 180px, 줄 간격 0.9).
+   바다가 비치되 더 밝게 (지영님 요청): 회색 글씨를 color-dodge로 섞어 아래 바다색을 약 2.7배 밝힌다 (12-21 지영님: 조금 낮춤). 회색이 밝을수록 글자가 밝아진다.
+   세로가 낮은 화면(가로로 든 휴대폰)에서는 무대 높이의 20%를 넘지 않게 한다.
+   시안처럼 본문 줄보다 조금 왼쪽에서 시작한다 (1440에서 23px, 휴대폰은 여백 안으로 0) */
+.hero-title {
+  margin: -0.113em 0 0 calc(-1 * clamp(0px, calc(23 * (100vw - 390px) / 1050), 23px));
+  font-family: var(--font-display);
+  font-size: min(clamp(88px, calc(88px + 92 * (100vw - 390px) / 1050), 180px), 20cqh);
+  font-weight: 400;
+  line-height: 0.9;
+  letter-spacing: -0.0167em;
+  text-transform: capitalize;
+  color: rgb(160 160 160);
+  mix-blend-mode: color-dodge;
+  /* 감싼 칸이 아니라 제목 자체에 투명도를 줘야 바다와 섞이는 효과가 유지된다 */
+  opacity: var(--l1);
+  /* 글자 폭만큼만 차지한다 (일렁임 필터가 그리는 면적을 줄이려고. 보이는 모습은 같다) */
+  width: fit-content;
 }
 
-/* 이름 · 한 줄 소개는 첫 문구에만 보인다 */
-.hero-name,
-.hero-sub {
+/* 마우스가 제목 글자 위에서 움직이면 제목이 물결처럼 일렁인다 (useTitleRipple, 12-21 지영님 요청).
+   마우스가 있는 화면에서, 움직임 줄이기가 꺼져 있을 때만. 쉬는 동안에는 흔들림 0이라 그대로 보인다 */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .hero-title {
+    filter: url(#hero-ripple);
+  }
+}
+
+/* 물결 필터 정의만 담는 그림. 화면에 자리를 차지하지 않는다 (display: none이면 Safari가 필터를 못 쓴다) */
+.ripple-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.hero-title-line {
+  display: block;
+}
+
+.hero-title em {
+  font-style: italic;
+}
+
+.hero-name {
+  margin: 0.61em 0 0 calc(-1 * clamp(0px, calc(7 * (100vw - 390px) / 1050), 7px));
+  font-size: clamp(18px, calc(18px + 10.25 * (100vw - 390px) / 1050), 28.25px);
+  font-weight: 500;
+  color: var(--sand-70);
   opacity: var(--l1);
 }
 
-.hero-sub {
-  margin-top: 24px;
-  color: var(--sand-70);
-}
-
-/* Focus. / Direct. / Make. 한 줄에 하나씩, 두 번째 문구에서는 바로 옆에 뜻이 붙는다.
+/* 두 번째 화면 맨 위 한 줄 소개 (키워드와 함께 보인다) */
+/* Focus. / Direct. / Make. 한 줄에 하나씩, 바로 옆에 뜻이 붙는다.
    키워드 칸 폭을 고정해 뜻이 세로로 줄 맞게 한다 */
 .hero-keywords {
   font-size: var(--fs-display);

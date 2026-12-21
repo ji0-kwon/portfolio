@@ -3,20 +3,22 @@
 import { useEffect, type RefObject } from 'react'
 import { clamp01 } from '@/lib/motion'
 import {
+  SPRING_RESPONSE,
+  WHEEL_RESPONSE,
   decide,
-  ease,
   nearestStop,
+  nearly,
   project,
   releaseVelocity,
   rubberband,
   settled,
   springStep,
-  stepMs,
   swipeTarget,
+  wheelAction,
 } from '@/lib/steps'
 
-/** 넘김이 끝난 뒤 이만큼 스크롤 신호가 끊겨야 다음 넘김을 받는다 (트랙패드 관성 때문에 두 장면씩 건너뛰지 않게) */
-const QUIET = 180
+/** 휠 신호가 이만큼(ms) 끊겼다가 다시 오면 새 스크롤 한 번으로 본다 (트랙패드 관성은 끊기지 않고 이어진다) */
+const QUIET = 150
 /** 손가락을 놓는 속도가 이보다 빠르면 이만큼으로 줄인다 (px/s) */
 const MAX_V = 8000
 /** 브라우저에 맡긴 손가락 스크롤이 이만큼(ms) 멈춰 있으면, 장면 사이에 서 있는지 보고 가까운 장면으로 맞춘다 */
@@ -38,6 +40,7 @@ type Drag = {
 
 /**
  * 첫 화면 장면 구간에서는 휠 한 칸·트랙패드 한 번·화면 한 번 밀기·↓/스페이스가 다음 장면으로 넘긴다.
+ * 휠·키보드는 누르는 순간 바로 움직이기 시작하는 스프링으로 넘기고, 거의 다 왔을 때 다시 굴리면 기다리지 않고 이어서 넘긴다 (2026-12-21).
  * 휴대폰에서는 누르는 동안 장면이 손가락을 그대로 따라오고, 놓으면 그 속도를 이어받아 스프링으로
  * 다음 장면에 멈춘다. 넘어가는 도중에 다시 잡을 수 있다 (애플식, 2026-12-18 지영님 요청).
  * 장면 끝(해변) 다음부터는 보통 스크롤. 움직임 줄이기를 켠 사람에게는 아무것도 바꾸지 않는다.
@@ -49,7 +52,13 @@ export function useSceneSteps(sectionRef: RefObject<HTMLElement | null>) {
     const still = window.matchMedia('(prefers-reduced-motion: reduce)')
 
     let anim = 0
-    let lockUntil = 0
+    // 스프링으로 가는 곳(aim)과 출발한 곳(from), 지금 속도(px/s)
+    let aim = 0
+    let from = 0
+    let sv = 0
+    // 휠: 마지막 신호 시각, 이번 스크롤(관성 포함)로 이미 한 장면을 넘겼는지
+    let lastWheel = -Infinity
+    let used = false
     // 터치 한 번: 시작 손가락 위치, 이 터치를 장면 넘김으로 쓸지(null = 아직 모름), 잡고 있는 장면
     let touchY: number | null = null
     let owned: boolean | null = null
@@ -62,43 +71,26 @@ export function useSceneSteps(sectionRef: RefObject<HTMLElement | null>) {
       const start = section.getBoundingClientRect().top + window.scrollY
       return { start, end: start + section.offsetHeight - window.innerHeight }
     }
-    const locked = (now: number) => anim !== 0 || now < lockUntil
     const progress = (y: number, start: number, end: number) => clamp01((y - start) / (end - start || 1))
     const cancel = () => {
       cancelAnimationFrame(anim)
       anim = 0
     }
 
-    const go = (to: number) => {
-      const { start, end } = bounds()
-      const y0 = window.scrollY
-      const y1 = start + to * (end - start)
-      const from = (y0 - start) / (end - start || 1)
-      const ms = stepMs(Math.min(1, Math.max(0, from)), to)
-      const t0 = performance.now()
-      cancelAnimationFrame(anim)
-      const frame = (now: number) => {
-        const k = Math.min(1, (now - t0) / ms)
-        window.scrollTo({ top: y0 + (y1 - y0) * ease(k), behavior: 'instant' })
-        anim = k < 1 ? requestAnimationFrame(frame) : 0
-      }
-      anim = requestAnimationFrame(frame)
-      lockUntil = t0 + ms + QUIET
-    }
-
     /** 지금 위치와 속도(px/s)에서 이어서, 출렁임 없는 스프링으로 y1에 멈춘다 */
-    const springTo = (y1: number, v0: number) => {
+    const springTo = (y1: number, v0: number, response = SPRING_RESPONSE) => {
       cancel()
-      lockUntil = 0
       let x = window.scrollY
-      let v = v0
+      sv = v0
+      aim = y1
+      from = x
       let last = performance.now()
       const frame = (now: number) => {
         // 스프링 식이 정확해서 한 장면이 늦게 그려져도(느린 휴대폰) 속도가 늦어지지 않는다
         const dt = Math.max(0, now - last) / 1000
         last = now
-        ;({ x, v } = springStep(x, v, y1, dt))
-        if (settled(x, v, y1)) {
+        ;({ x, v: sv } = springStep(x, sv, y1, dt, response))
+        if (settled(x, sv, y1)) {
           window.scrollTo({ top: y1, behavior: 'instant' })
           anim = 0
           return
@@ -109,9 +101,14 @@ export function useSceneSteps(sectionRef: RefObject<HTMLElement | null>) {
       anim = requestAnimationFrame(frame)
     }
 
+    /** 휠·키보드: 장면 to로 넘긴다. 넘기던 중이면 그 속도를 이어서 간다 */
+    const stepTo = (to: number) => {
+      const { start, end } = bounds()
+      springTo(start + to * (end - start), anim !== 0 ? sv : 0, WHEEL_RESPONSE)
+    }
+
     const stop = () => {
       cancel()
-      lockUntil = 0
       nativeTouch = false
       clearTimeout(settleTimer)
     }
@@ -119,23 +116,28 @@ export function useSceneSteps(sectionRef: RefObject<HTMLElement | null>) {
     const onWheel = (e: WheelEvent) => {
       if (still.matches || e.ctrlKey || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return
       const now = performance.now()
+      if (now - lastWheel > QUIET) used = false
+      lastWheel = now
       const { start, end } = bounds()
       const y = window.scrollY
+      const moving = anim !== 0
       const delta = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1)
-      if (locked(now)) {
-        // 넘기는 중이거나 관성이 남은 동안: 장면 구간 안의 신호는 삼키고 조용해질 때까지 기다린다
-        if (anim !== 0 || y <= end + 1) {
-          e.preventDefault()
-          lockUntil = Math.max(lockUntil, now + QUIET)
-        }
-        return
-      }
-      const step = decide(y, start, end, delta)
-      if (!step) return
+      // 넘기는 중이면 지금 위치 대신 가는 곳에서 다음 장면을 고른다
+      const step = decide(moving ? aim : y, start, end, delta)
+      const action = wheelAction({
+        used,
+        moving,
+        nearly: moving && nearly(y, from, aim),
+        inZone: y <= end + 1,
+        hasStep: step !== null,
+        delta,
+      })
+      if (action === 'pass') return
       e.preventDefault()
-      // 트랙패드를 살짝 스친 정도는 넘기지 않는다
-      if (Math.abs(delta) < 3) return
-      go(step.to)
+      if (action === 'use') used = true
+      if (action !== 'step' || !step) return
+      used = true
+      stepTo(step.to)
     }
 
     const grab = (fingerY: number) => {
@@ -182,7 +184,6 @@ export function useSceneSteps(sectionRef: RefObject<HTMLElement | null>) {
       // 넘어가는 도중에 다시 잡으면 그 자리에서 멈추고, 이제부터 손가락을 따라온다
       if (anim !== 0) {
         cancel()
-        lockUntil = 0
         owned = true
         grab(touchY)
       }
@@ -254,14 +255,15 @@ export function useSceneSteps(sectionRef: RefObject<HTMLElement | null>) {
       const up = e.key === 'ArrowUp' || e.key === 'PageUp' || (e.key === ' ' && e.shiftKey)
       if (!down && !up) return
       const { start, end } = bounds()
-      if (anim !== 0) {
-        if (window.scrollY <= end + 1) e.preventDefault()
+      const moving = anim !== 0
+      // 넘기는 중에 또 누르면 가는 곳에서 한 장면 더 (키는 관성이 없어 누른 만큼 넘긴다)
+      const step = decide(moving ? aim : window.scrollY, start, end, down ? window.innerHeight : -window.innerHeight)
+      if (!step) {
+        if (moving && window.scrollY <= end + 1) e.preventDefault()
         return
       }
-      const step = decide(window.scrollY, start, end, down ? window.innerHeight : -window.innerHeight)
-      if (!step) return
       e.preventDefault()
-      go(step.to)
+      stepTo(step.to)
     }
 
     // 메뉴 링크를 누르면 넘기던 장면을 멈추고 메뉴 이동에 맡긴다

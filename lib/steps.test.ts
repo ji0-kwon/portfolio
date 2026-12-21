@@ -2,17 +2,18 @@ import { describe, expect, it } from 'vitest'
 import {
   STOPS,
   SWIPE_MIN,
+  WHEEL_RESPONSE,
   decide,
-  ease,
   nearestStop,
+  nearly,
   nextStop,
   project,
   releaseVelocity,
   rubberband,
   settled,
   springStep,
-  stepMs,
   swipeTarget,
+  wheelAction,
 } from './steps'
 import { sceneAt } from './scene'
 
@@ -53,17 +54,42 @@ describe('decide (스크롤 한 번을 장면 넘김으로 바꿀지)', () => {
   it('장면 구간이 없으면 보통 스크롤', () => expect(decide(0, 0, 0, 100)).toBeNull())
 })
 
-describe('넘어가는 시간과 속도', () => {
-  it('먼 장면일수록 길게: 첫 화면 → 가운데 약 1.4초, 가운데 → 해변 약 1초', () => {
-    expect(stepMs(0, 0.68)).toBeCloseTo(1416)
-    expect(stepMs(0.68, 1)).toBeCloseTo(984)
+describe('휠·키보드로 넘길 때 바로 반응한다 (12-21 지영님 요청: 한 번 스크롤에 바로 다음 장면)', () => {
+  /** 멈춘 채 출발해 t초 뒤 움직인 비율 */
+  const moved = (t: number) => {
+    let x = 0
+    let v = 0
+    for (let i = 0; i < Math.round(t / 0.004); i++) ({ x, v } = springStep(x, v, 1000, 0.004, WHEEL_RESPONSE))
+    return x / 1000
+  }
+  it('0.1초 만에 3분의 1 넘게 움직인다 (천천히 출발하지 않는다)', () => expect(moved(0.1)).toBeGreaterThan(0.33))
+  it('0.4초면 거의 다 도착한다 (90% 넘게)', () => expect(moved(0.4)).toBeGreaterThan(0.9))
+  it('지나쳤다 돌아오지 않는다', () => {
+    for (let t = 0.05; t < 2; t += 0.05) expect(moved(t)).toBeLessThanOrEqual(1)
   })
-  it('천천히 시작해 천천히 멈춘다', () => {
-    expect(ease(0)).toBe(0)
-    expect(ease(1)).toBe(1)
-    expect(ease(0.5)).toBeCloseTo(0.5)
-    expect(ease(0.1)).toBeLessThan(0.1)
-    expect(ease(0.9)).toBeGreaterThan(0.9)
+
+  describe('nearly (앞 넘김이 거의 다 왔는지: 남은 거리가 20% 이하)', () => {
+    it('80% 넘게 왔으면 거의 다 온 것', () => expect(nearly(850, 0, 1000)).toBe(true))
+    it('절반이면 아직', () => expect(nearly(500, 0, 1000)).toBe(false))
+    it('위로 넘길 때도 같다', () => expect(nearly(150, 1000, 0)).toBe(true))
+  })
+
+  describe('wheelAction (휠 신호 하나를 어떻게 할지)', () => {
+    const base = { used: false, moving: false, nearly: false, inZone: true, hasStep: true, delta: 100 }
+    it('가만히 있을 때 한 번 굴리면 바로 다음 장면', () => expect(wheelAction(base)).toBe('step'))
+    it('같은 스크롤(관성 포함)의 남은 신호는 삼킨다 (두 장면씩 건너뛰지 않게)', () =>
+      expect(wheelAction({ ...base, used: true })).toBe('eat'))
+    it('About 쪽에서 남은 신호는 보통 스크롤로', () =>
+      expect(wheelAction({ ...base, used: true, inZone: false, hasStep: false })).toBe('pass'))
+    it('넘기는 도중 아직 많이 남았을 때 새로 굴리면 그 넘김에 묻힌다', () =>
+      expect(wheelAction({ ...base, moving: true })).toBe('use'))
+    it('거의 다 왔을 때 새로 굴리면 기다리지 않고 바로 다음 장면', () =>
+      expect(wheelAction({ ...base, moving: true, nearly: true })).toBe('step'))
+    it('트랙패드를 살짝 스친 정도는 넘기지 않는다', () => expect(wheelAction({ ...base, delta: 2 })).toBe('eat'))
+    it('넘길 장면이 없으면 보통 스크롤 (넘기는 중이면 삼킨다)', () => {
+      expect(wheelAction({ ...base, hasStep: false })).toBe('pass')
+      expect(wheelAction({ ...base, hasStep: false, moving: true })).toBe('eat')
+    })
   })
 })
 

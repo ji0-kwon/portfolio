@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { approach, isPhone, renderScale, frameDue, waveFront, coverage, descend, WAVE_DIR, WAVE_LENGTH } from './motion'
+import { approach, isPhone, renderScale, frameDue, waveFront, coverage, descend, rideSway, WAVE_DIR, WAVE_LENGTH } from './motion'
 
 describe('approach (진행률이 스크롤을 부드럽게 따라감)', () => {
   it('시간이 안 흐르면 그대로', () => expect(approach(0.2, 0.8, 0)).toBe(0.2))
@@ -55,5 +55,28 @@ describe('descend (해변으로 내려가는 카메라: 바다 그림 확대와 
     expect(descend(0.1).zoom).toBeLessThan(0.075)
     expect(descend(0.5).zoom).toBeCloseTo(0.375)
     expect(descend(0.9).zoom).toBeGreaterThan(0.675)
+  })
+})
+
+describe('rideSway (서서 타는 서퍼의 움직임, 12-21 지영님 요청: 타는 중에도 눈에 보이게)', () => {
+  const at = (n: number) => rideSway(n * 0.05)
+  const all = Array.from({ length: 400 }, (_, i) => at(i))
+  it('좌우 14px, 위아래 8px, 기울기 6도 안에서 움직인다 (232px 서퍼 기준)', () => {
+    for (const s of all) {
+      expect(Math.abs(s.x)).toBeLessThanOrEqual(14)
+      expect(Math.abs(s.y)).toBeLessThanOrEqual(8)
+      expect(Math.abs(s.rot)).toBeLessThanOrEqual(6)
+    }
+  })
+  it('눈에 보일 만큼 움직인다 (좌우로 10px 넘게, 4도 넘게 기운다)', () => {
+    expect(Math.max(...all.map((s) => Math.abs(s.x)))).toBeGreaterThan(10)
+    expect(Math.max(...all.map((s) => Math.abs(s.rot)))).toBeGreaterThan(4)
+  })
+  it('4초 안에 한 번 좌우로 꺾는다 (느려서 멈춘 것처럼 보이지 않게)', () => {
+    const xs = Array.from({ length: 81 }, (_, i) => rideSway(i * 0.05).x)
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(20)
+  })
+  it('보드를 꺾는 쪽으로 몸도 기운다 (좌우와 기울기가 같은 쪽)', () => {
+    for (const s of all) if (Math.abs(s.x) > 0.5) expect(Math.sign(s.rot)).toBe(Math.sign(s.x))
   })
 })

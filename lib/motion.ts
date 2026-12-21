@@ -53,3 +53,13 @@ export function descend(camera: number): { zoom: number; pos: [number, number] }
   const s = c * c * (3 - 2 * c)
   return { zoom: 0.75 * s, pos: [0.3 + 0.1 * s, 0.5 + 0.25 * s] }
 }
+
+/**
+ * 서서 타는 서퍼의 움직임 (2026-12-21 지영님 요청: 타는 중에도 눈에 보이게).
+ * 약 3.5초마다 보드를 좌우로 꺾으며 그쪽으로 몸이 기울고, 물결을 넘으며 오르내린다.
+ * T: 초. x·y는 1440 화면의 서퍼(폭 232px) 기준 px, rot은 도. 화면에서는 서퍼 크기에 맞춰 줄인다.
+ */
+export function rideSway(T: number): { x: number; y: number; rot: number } {
+  const carve = Math.sin(T * 1.8)
+  return { x: carve * 14, y: Math.sin(T * 2.6 + 0.8) * 8, rot: carve * 6 }
+}

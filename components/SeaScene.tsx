@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { progressOf, sceneAt, type Scene } from '@/lib/scene'
-import { approach, coverage, descend, frameDue, isPhone, renderScale, waveFront } from '@/lib/motion'
+import { approach, coverage, descend, frameDue, isPhone, renderScale, rideSway, waveFront } from '@/lib/motion'
 import { createSea, type SeaGl } from '@/lib/seaGl'
 import { emit, ringStrength, stepDrops, wakePower, type Drop } from '@/lib/wake'
 import { seaShows } from '@/lib/foam'
@@ -10,6 +10,7 @@ import { drawWake, fitCanvas, makeDot } from '@/lib/sceneCanvas'
 import { hero } from '@/lib/hero'
 import { useSceneSteps } from './useSceneSteps'
 import { useShoreRipple } from './useShoreRipple'
+import { useTitleRipple } from './useTitleRipple'
 
 /** 장면 값 → CSS 변수. 파도(wave)·카메라(camera)는 캔버스가 그려서 CSS 변수가 없다 */
 const VARS: Partial<Record<keyof Scene, string>> = {
@@ -25,10 +26,11 @@ const VARS: Partial<Record<keyof Scene, string>> = {
   shoreY: '--shore',
 }
 
-/** 움직임 줄이기: 첫 화면 하나에 이름·키워드와 뜻·소개를 함께 보인다 */
-const STILL: Scene = { ...sceneAt(0), meanings: 1 }
+/** 움직임 줄이기: 첫 화면(큰 제목과 이름) 하나로 멈춘다. 두 번째 화면 글은 같은 자리라 함께 보이면 겹친다 */
+const STILL: Scene = sceneAt(0)
 
-type Extra = { cover: number; bx: number; by: number; br: number }
+/** 장면 밖의 값: 파도에 덮인 정도, 엎드린 서퍼 출렁임(b*), 서서 타는 서퍼 움직임(r*) */
+type Extra = { cover: number; bx: number; by: number; br: number; rx: number; ry: number; rr: number }
 
 function varsOf(scene: Scene, extra: Extra): Record<string, string> {
   const out: Record<string, string> = {}
@@ -37,10 +39,13 @@ function varsOf(scene: Scene, extra: Extra): Record<string, string> {
   out['--bx'] = String(extra.bx)
   out['--by'] = String(extra.by)
   out['--br'] = String(extra.br)
+  out['--rx'] = String(extra.rx)
+  out['--ry'] = String(extra.ry)
+  out['--rr'] = String(extra.rr)
   return out
 }
 
-const REST: Extra = { cover: 0, bx: 0, by: 0, br: 0 }
+const REST: Extra = { cover: 0, bx: 0, by: 0, br: 0, rx: 0, ry: 0, rr: 0 }
 
 /** CSS의 서퍼 폭 clamp와 같은 계산 (물자국을 보드 꼬리에서 뿌리려고) */
 const fluid = (vw: number, min: number, max: number) => Math.min(max, Math.max(min, min + ((max - min) * (vw - 390)) / 1050))
@@ -53,11 +58,16 @@ export default function SeaScene() {
   const wakeRef = useRef<HTMLCanvasElement>(null)
   const shoreGlRef = useRef<HTMLCanvasElement>(null)
   const shoreImgRef = useRef<HTMLImageElement>(null)
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  const turbRef = useRef<SVGFETurbulenceElement>(null)
+  const dispRef = useRef<SVGFEDisplacementMapElement>(null)
 
   // 스크롤 한 번에 한 장면씩 (첫 화면 → 서서 타는 서퍼와 뜻 → 해변)
   useSceneSteps(sectionRef)
   // About 위에 걸친 해변 그림의 물가도 일렁이게 (바다 캔버스가 쉴 때만, 보이는 물가 줄만)
   useShoreRipple(sectionRef, stageRef, shoreGlRef, shoreImgRef)
+  // 마우스가 첫 화면 큰 제목의 글자 위에서 움직이면 제목이 물결처럼 일렁인다 (PC만)
+  useTitleRipple(sectionRef, stageRef, titleRef, turbRef, dispRef)
 
   useEffect(() => {
     const section = sectionRef.current
@@ -120,7 +130,8 @@ export default function SeaScene() {
       const dt = Math.min(0.05, (now - last) / 1000 || 0.016)
       last = now
       const target = goal()
-      cur = approach(cur, target, dt)
+      // 장면이 스크롤을 따라가는 빠르기. 스크롤 자체가 이미 부드럽게 움직이므로 빨리 붙게 한다 (12-21: 반응이 늦다는 지영님 의견)
+      cur = approach(cur, target, dt, 9)
       if (Math.abs(target - cur) < 1e-4) cur = target
       const busy = cur !== target
 
@@ -130,7 +141,10 @@ export default function SeaScene() {
       const T = now / 1000
       const stroke = Math.sin(T * 2.6)
       const cover = coverage(scene.surferX / 100, scene.surferY / 100, front, aspect)
-      apply(varsOf(scene, { cover, bx: stroke * 4, by: Math.sin(T * 1.5) * 4, br: stroke * 1.2 }))
+      // 서서 타는 서퍼의 움직임은 1440 화면 서퍼(232px) 기준이라 지금 서퍼 크기에 맞춰 줄인다
+      const sway = rideSway(T)
+      const k = (fluid(vw, 112, 232) / 232) * scene.surferScale
+      apply(varsOf(scene, { cover, bx: stroke * 4, by: Math.sin(T * 1.5) * 4, br: stroke * 1.2, rx: sway.x * k, ry: sway.y * k, rr: sway.rot }))
       const due = frameDue(now, lastDraw, busy, phone)
 
       // 물자국: 출렁임은 빼고 스크롤로 움직인 속도만 본다 (가만히 있으면 생기지 않는다)
@@ -142,7 +156,8 @@ export default function SeaScene() {
       prevY = y
       power = wakePower(power, speed, vw, dt)
       const riding = scene.ride > 0.3
-      const sw = riding ? fluid(vw, 110, 230) : fluid(vw, 100, 210)
+      // 서퍼 폭(물결 고리 크기·꼬리 위치 기준). 서퍼가 줄어든 만큼(--ss) 함께 줄인다
+      const sw = (riding ? fluid(vw, 110, 230) : fluid(vw, 100, 210)) * scene.surferScale
       if ((paddleOn > 0.3 || riding) && cur < 0.78) {
         const r = emit(carry, power, dt)
         carry = r.carry
@@ -302,18 +317,41 @@ export default function SeaScene() {
             <canvas ref={shoreGlRef} className="shore-gl" />
           </div>
         </div>
+        {/* 큰 제목을 일렁이게 하는 물결 필터. 마우스가 움직일 때 useTitleRipple이 값을 바꾼다 */}
+        <svg className="ripple-defs" width={0} height={0} aria-hidden="true" focusable="false">
+          <filter id="hero-ripple" x="-5%" y="-10%" width="110%" height="120%" colorInterpolationFilters="sRGB">
+            <feTurbulence ref={turbRef} type="fractalNoise" baseFrequency="0.004 0.03" numOctaves={2} seed={4} result="noise" />
+            <feDisplacementMap ref={dispRef} in="SourceGraphic" in2="noise" scale={0} xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </svg>
+        {/* 첫 화면 글과 두 번째 화면 글은 같은 자리에 겹쳐 두고, 스크롤에 따라 하나씩 보인다 */}
         <div className="wrap stage-text">
-          <p className="hero-name">{hero.name}</p>
-          {/* 첫 문구와 두 번째 문구가 같은 자리: 키워드 옆에 뜻이 붙는다 */}
-          <h1 className="hero-keywords">
-            {hero.keywords.map((word, i) => (
-              <span key={word} className="kw-row">
-                <span className="display kw">{word}</span>{' '}
-                <span className="kw-meaning">{hero.meanings[i]}</span>{' '}
-              </span>
-            ))}
-          </h1>
-          <p className="hero-sub">{hero.intro}</p>
+          <div className="hero-first">
+            <h1 ref={titleRef} className="hero-title">
+              {hero.title.map((line) => (
+                <span key={line} className="hero-title-line">
+                  {line.split(hero.titleItalic).map((part, i) => (
+                    <span key={i}>
+                      {i > 0 && <em>{hero.titleItalic}</em>}
+                      {part}
+                    </span>
+                  ))}{' '}
+                </span>
+              ))}
+            </h1>
+            <p className="hero-name">{hero.name}</p>
+          </div>
+          <div className="hero-second">
+            {/* 키워드 옆에 뜻이 붙는다 */}
+            <p className="hero-keywords">
+              {hero.keywords.map((word, i) => (
+                <span key={word} className="kw-row">
+                  <span className="display kw">{word}</span>{' '}
+                  <span className="kw-meaning">{hero.meanings[i]}</span>{' '}
+                </span>
+              ))}
+            </p>
+          </div>
         </div>
         <p className="scroll-hint small" aria-hidden="true">아래로 스크롤 ↓</p>
       </div>

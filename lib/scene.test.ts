@@ -22,8 +22,15 @@ describe('progressOf', () => {
 })
 
 describe('sceneAt', () => {
-  it('처음: 이름·키워드·소개가 보이고, 엎드린 서퍼가 해변 가까이', () => {
-    expect(sceneAt(0)).toMatchObject({ first: 1, keywords: 1, meanings: 0, paddle: 1, ride: 0, wave: 0, surferX: 70, surferY: 68, shoreY: 100 })
+  it('처음: 큰 제목과 이름만 보이고(키워드는 두 번째 화면), 엎드린 서퍼가 해변 가까이', () => {
+    expect(sceneAt(0)).toMatchObject({ first: 1, keywords: 0, meanings: 0, paddle: 1, ride: 0, wave: 0, shoreY: 100 })
+  })
+  it('처음 서퍼는 시안 위치·크기 (1440×900에서 가운데 1196,682 · 폭 212의 0.75배)', () => {
+    expect(sceneAt(0)).toMatchObject({ surferX: 83, surferY: 76, surferScale: 0.75 })
+  })
+  it('엎드린 서퍼는 사라질 때까지 같은 크기, 서서 타는 서퍼는 원래 크기대로', () => {
+    expect(sceneAt(0.36).surferScale).toBe(0.75)
+    expect(sceneAt(0.371).surferScale).toBe(0.85)
   })
   it('파도 중: 글이 사라지고 파도가 밀려오는 중', () => {
     const s = sceneAt(0.35)

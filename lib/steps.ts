@@ -32,14 +32,39 @@ export function decide(y: number, start: number, end: number, delta: number): { 
   return to === null ? null : { to }
 }
 
-/** 넘어가는 시간(ms): 먼 장면일수록 길게 */
-export function stepMs(from: number, to: number): number {
-  return 600 + 1200 * Math.abs(to - from)
+/* ── 휠·키보드로 넘길 때 (2026-12-21 지영님 요청: 한 번 스크롤에 바로 다음 장면으로) ──
+   예전에는 1~1.4초 동안 천천히 출발하는 곡선이라, 처음 0.2초는 거의 움직이지 않아 두세 번 굴려야 반응하는 것 같았다.
+   이제는 손가락으로 밀 때와 같은 출렁임 없는 스프링으로, 굴리는 순간 바로 움직이기 시작한다. */
+
+/** 휠·키보드 넘김의 스프링 빠르기(초). 0.1초 만에 3분의 1, 0.4초면 거의 다 간다 */
+export const WHEEL_RESPONSE = 0.5
+
+/** 넘기던 장면이 거의 다 왔는지 (남은 거리가 전체의 20% 이하). from → aim으로 가는 중 지금 y */
+export function nearly(y: number, from: number, aim: number): boolean {
+  return Math.abs(aim - y) <= Math.abs(aim - from) * 0.2
 }
 
-/** 천천히 시작해 천천히 멈추는 곡선 */
-export function ease(k: number): number {
-  return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2
+/**
+ * 휠 신호 하나를 어떻게 할지.
+ * used: 이번 스크롤(신호가 끊기지 않고 이어지는 관성 포함)로 이미 한 장면을 넘겼는지.
+ * moving: 넘기는 중인지, nearly: 거의 다 왔는지, inZone: 장면 구간 안인지, hasStep: 넘길 다음 장면이 있는지.
+ * 'step' 다음 장면으로 · 'eat' 삼킨다 · 'use' 삼키고 이번 스크롤은 쓴 것으로 친다 · 'pass' 보통 스크롤
+ */
+export function wheelAction(s: {
+  used: boolean
+  moving: boolean
+  nearly: boolean
+  inZone: boolean
+  hasStep: boolean
+  delta: number
+}): 'step' | 'eat' | 'use' | 'pass' {
+  if (s.used) return s.moving || s.inZone ? 'eat' : 'pass'
+  if (!s.hasStep) return s.moving ? 'eat' : 'pass'
+  // 트랙패드를 살짝 스친 정도는 넘기지 않는다
+  if (Math.abs(s.delta) < 3) return 'eat'
+  // 앞 장면이 아직 많이 남았으면 이 스크롤은 그 넘김에 묻힌다 (관성으로 두 장면씩 건너뛰지 않게)
+  if (s.moving && !s.nearly) return 'use'
+  return 'step'
 }
 
 /* ── 휴대폰에서 손가락으로 밀 때 (애플식, 2026-12-18 지영님 요청) ──
