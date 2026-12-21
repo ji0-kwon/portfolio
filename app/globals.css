@@ -159,14 +159,14 @@ a:not(.logo, .card):active {
   color: var(--sea);
 }
 
-/* 로고 portfolio: Instrument Serif 기울임 (2026-12-17 지영님 결정). 굵은 글꼴이 없어 크기로 힘을 준다.
+/* 로고 portfolio: Instrument Serif 보통(바로 선 글자). 기울임에서 바꿈 (2026-12-22 지영님 요청). 굵은 글꼴이 없어 크기로 힘을 준다.
    마우스를 올려도 모양이 바뀌지 않는다 (2026-12-18 지영님 결정) */
 .logo {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: normal;
   font-weight: 400;
   font-size: 28px;
   line-height: 1;
