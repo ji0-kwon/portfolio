@@ -658,7 +658,7 @@ a:not(.logo, .card):active {
 .projects-progress {
   display: flex;
   justify-content: flex-end;
-  gap: 6px;
+  gap: 8px;
   margin-top: 32px;
 }
 
@@ -742,7 +742,7 @@ a.card:active {
   /* 두 줄이 되면 줄 길이를 고르게 (끝에 한 단어만 남지 않게) */
   text-wrap: balance;
   /* 제목 첫 줄과 높이를 맞춘다 */
-  padding-top: 3px;
+  padding-top: 4px;
 }
 
 /* 휴대폰: 손가락으로 옆으로 넘기고 한 장씩 멈춘다. 카드 줄은 화면 끝까지 닿고, 다음 카드가 조금 보인다 */
