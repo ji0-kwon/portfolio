@@ -10,31 +10,15 @@ export type Project = {
   images?: string[]
   imageFit?: 'screens' | 'fill'
   imageAlt?: string
+  /** 카드 썸네일만 따로 쓸 때: 휴대폰 화면 한 장을 크게 키워 가운데에 두고 위쪽 절반만 보여 준다. 상세 표지는 images 그대로 */
+  thumb?: { src: string; alt: string }
   /** 상세 배치. columns = 왼쪽 제목 | 오른쪽 글 (Unseen 참고 시안 2026-12-19, 라스트원 최종 2026-12-20) */
   layout?: 'columns'
 }
 
 // 한 줄 설명은 케이스 글(content/)의 첫 인용문에서 가져왔다
 export const projects: Project[] = [
-  // 첫 칸: 스틸스팟(보류) 자리에 Steply를 넣음 (2026-12-22 지영님 결정).
-  // 스틸스팟 글(content/스틸스팟.md)과 그림은 지우지 않고 남겨 둔다. 다시 열 때: slug 'stillspot', 카드 그림 3장(home-map, flow-3, flow-4)
-  {
-    slug: 'steply',
-    title: 'Steply',
-    label: '개인 프로젝트',
-    summary: '학교 밖 청소년이 혼자 먼저 찾아보는 지원제도 길잡이',
-    ready: true,
-    file: 'Steply.md',
-    // 라스트원과 같은 배치: 왼쪽 제목 | 오른쪽 글
-    layout: 'columns',
-    images: [
-      '/images/cases/steply/home.webp',
-      '/images/cases/steply/list.webp',
-      '/images/cases/steply/detail.webp',
-    ],
-    imageFit: 'screens',
-    imageAlt: 'Steply 휴대폰 화면 3장: 첫 화면, 맞는 제도 목록, 제도 상세',
-  },
+  // 순서: LASTONE → Steply → 스틸스팟 (2026-12-22 지영님 요청: 라스트원과 스틸스팟 자리 바꿈)
   {
     slug: 'lastone',
     // 카드 제목은 영어로 (2026-12-22 지영님 요청). 케이스 글 제목(LASTONE)과 같게
@@ -52,6 +36,43 @@ export const projects: Project[] = [
     ],
     imageFit: 'fill',
     imageAlt: '라스트원 누아르 장면 3컷: 붉은 복도, 밤바다 부두, 떨어지는 컵',
+  },
+  {
+    slug: 'steply',
+    title: 'Steply',
+    label: '개인 프로젝트',
+    summary: '학교 밖 청소년이 혼자 먼저 찾아보는 지원제도 길잡이',
+    ready: true,
+    file: 'Steply.md',
+    // 라스트원과 같은 배치: 왼쪽 제목 | 오른쪽 글
+    layout: 'columns',
+    images: [
+      '/images/cases/steply/home.webp',
+      '/images/cases/steply/list.webp',
+      '/images/cases/steply/detail.webp',
+    ],
+    imageFit: 'screens',
+    imageAlt: 'Steply 휴대폰 화면 3장: 첫 화면, 맞는 제도 목록, 제도 상세',
+    // 카드 썸네일은 홈 화면 한 장만 확대해 위쪽 절반, 가운데 정렬 (2026-12-22 지영님 요청)
+    thumb: { src: '/images/cases/steply/home.webp', alt: 'Steply 첫 화면' },
+  },
+  // 스틸스팟을 다시 엶 (2026-12-22 지영님 결정: 사진 출처 문제없음, 카드 4칸, 옆으로 넘기기).
+  {
+    slug: 'stillspot',
+    title: '스틸스팟',
+    label: '개인 프로젝트',
+    summary: '작품 속 장소를 한 곳에서',
+    ready: true,
+    file: '스틸스팟.md',
+    // Steply·라스트원과 같은 배치: 왼쪽 제목 | 오른쪽 글
+    layout: 'columns',
+    images: [
+      '/images/cases/stillspot/home-map.webp',
+      '/images/cases/stillspot/flow-3.webp',
+      '/images/cases/stillspot/flow-4.webp',
+    ],
+    imageFit: 'screens',
+    imageAlt: '스틸스팟 휴대폰 화면 3장: 지도 홈, 촬영지 상세, 근처 코스',
   },
   { slug: 'final', title: '최종 프로젝트', summary: '준비 중', ready: false },
 ]

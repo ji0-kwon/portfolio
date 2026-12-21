@@ -3,27 +3,32 @@ import { existsSync } from 'node:fs'
 import { projects, getProject } from './projects'
 
 describe('projects', () => {
-  it('카드 3개를 순서대로 가진다', () => {
-    expect(projects.map(p => p.slug)).toEqual(['steply', 'lastone', 'final'])
+  it('카드 4개를 순서대로 가진다 (2026-12-22 지영님 결정: 스틸스팟을 다시 열고, 라스트원과 자리를 바꿈)', () => {
+    expect(projects.map(p => p.slug)).toEqual(['lastone', 'steply', 'stillspot', 'final'])
   })
   it('라스트원은 팀 프로젝트의 영상 파트라고 밝힌다', () => {
     expect(getProject('lastone')?.label).toBe('팀 프로젝트 · 영상 파트')
   })
   it('최종 프로젝트는 아직 열리지 않는다', () => {
     expect(getProject('final')?.ready).toBe(false)
-    expect(projects.filter(p => p.ready).map(p => p.slug)).toEqual(['steply', 'lastone'])
+    expect(projects.filter(p => p.ready).map(p => p.slug)).toEqual(['lastone', 'steply', 'stillspot'])
   })
-  it('스틸스팟 자리에 Steply가 들어가고, 라스트원과 같은 배치에 휴대폰 화면 3장을 쓴다 (2026-12-22 지영님 결정)', () => {
-    expect(getProject('stillspot')).toBeUndefined()
+  it('스틸스팟과 Steply는 라스트원과 같은 배치에 휴대폰 화면 3장을 쓰는 개인 프로젝트다', () => {
+    for (const [slug, file] of [['stillspot', '스틸스팟.md'], ['steply', 'Steply.md']]) {
+      const p = getProject(slug)
+      expect(p?.file).toBe(file)
+      expect(p?.layout).toBe('columns')
+      expect(p?.imageFit).toBe('screens')
+      expect(p?.images).toHaveLength(3)
+      expect(p?.label).toBe('개인 프로젝트')
+    }
+  })
+  it('Steply 카드 썸네일은 홈 화면 한 장만 쓴다 (2026-12-22 지영님 요청). 상세 표지는 3장 그대로', () => {
     const p = getProject('steply')
-    expect(p?.file).toBe('Steply.md')
-    expect(p?.layout).toBe('columns')
-    expect(p?.imageFit).toBe('screens')
-    expect(p?.images).toHaveLength(3)
-    expect(p?.label).toBe('개인 프로젝트')
-  })
-  it('스틸스팟 글은 지우지 않고 남겨 둔다', () => {
-    expect(existsSync('content/스틸스팟.md')).toBe(true)
+    expect(p?.thumb?.src).toBe('/images/cases/steply/home.webp')
+    expect(p?.thumb?.src).toBe(p?.images?.[0])
+    expect(p?.thumb?.alt).toBeTruthy()
+    expect(projects.filter(x => x.thumb).map(x => x.slug)).toEqual(['steply'])
   })
   it('없는 주소는 undefined', () => {
     expect(getProject('abc')).toBeUndefined()
