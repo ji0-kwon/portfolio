@@ -1205,6 +1205,11 @@ a.card:active {
   max-width: 240px;
 }
 
+/* 한 그림 안의 여러 줄 (Steply 캐릭터 3칸 × 2줄): 줄 사이를 칸 사이와 같게 */
+.shots .row + .row {
+  margin-top: 24px;
+}
+
 .shots.one .row > div {
   max-width: 280px;
 }
@@ -1348,6 +1353,10 @@ a.card:active {
 
   .shots .row {
     gap: 12px;
+  }
+
+  .shots .row + .row {
+    margin-top: 12px;
   }
 
   .shots.scroll .row {

@@ -16,18 +16,29 @@ export type Project = {
 
 // 한 줄 설명은 케이스 글(content/)의 첫 인용문에서 가져왔다
 export const projects: Project[] = [
-  // 1차 프로젝트: 화면 속 작은 장소 사진의 출처를 확인할 때까지 비워 둔다 (2026-12-18 지영님 결정).
-  // 다시 열 때: ready: true, 한 줄 설명 '작품 속 장소를 한 곳에서', 카드 그림 3장(home-map, flow-3, flow-4)
+  // 첫 칸: 스틸스팟(보류) 자리에 Steply를 넣음 (2026-12-22 지영님 결정).
+  // 스틸스팟 글(content/스틸스팟.md)과 그림은 지우지 않고 남겨 둔다. 다시 열 때: slug 'stillspot', 카드 그림 3장(home-map, flow-3, flow-4)
   {
-    slug: 'stillspot',
-    title: '스틸스팟',
-    summary: '준비 중',
-    ready: false,
-    file: '스틸스팟.md',
+    slug: 'steply',
+    title: 'Steply',
+    label: '개인 프로젝트',
+    summary: '학교 밖 청소년이 혼자 먼저 찾아보는 지원제도 길잡이',
+    ready: true,
+    file: 'Steply.md',
+    // 라스트원과 같은 배치: 왼쪽 제목 | 오른쪽 글
+    layout: 'columns',
+    images: [
+      '/images/cases/steply/home.webp',
+      '/images/cases/steply/list.webp',
+      '/images/cases/steply/detail.webp',
+    ],
+    imageFit: 'screens',
+    imageAlt: 'Steply 휴대폰 화면 3장: 첫 화면, 맞는 제도 목록, 제도 상세',
   },
   {
     slug: 'lastone',
-    title: '라스트원',
+    // 카드 제목은 영어로 (2026-12-22 지영님 요청). 케이스 글 제목(LASTONE)과 같게
+    title: 'LASTONE',
     label: '팀 프로젝트 · 영상 파트',
     summary: '오프라인 모바일 추리 게임 영상 제작 시스템 설계',
     ready: true,

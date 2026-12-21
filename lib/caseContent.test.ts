@@ -246,3 +246,44 @@ describe('라스트원 케이스 글 (시안을 최종으로)', () => {
     expect(plain).toEqual([])
   })
 })
+
+// 2026-12-22 지영님 결정: 스틸스팟 자리에 Steply. 뼈대(_뼈대.md) 순서, 문제 구간에는 배경·해결만
+describe('Steply 케이스 글', () => {
+  const doc = parseCase(readFileSync('content/Steply.md', 'utf8'))
+  const body = (title: string) => doc.sections.find(s => s.title === title)?.blocks.map(b => b.html).join('') ?? ''
+  const visible = doc.sections.flatMap(s => s.blocks.map(b => b.html.replace(/<!--[\s\S]*?-->/g, ''))).join('')
+
+  it('구간은 문제 → 컨셉 → 과정 → 결과 → 링크 순서다 (배운 점은 지영님이 뺌)', () => {
+    expect(doc.sections.map(s => s.title)).toEqual(['문제', '컨셉', '과정', '결과', '링크'])
+  })
+
+  it('링크를 뺀 구간은 모두 요점 한 문장(인용문)으로 시작한다', () => {
+    for (const s of doc.sections.filter(s => s.title !== '링크')) {
+      expect(s.blocks[0].html.trim().startsWith('<blockquote>'), s.title).toBe(true)
+    }
+  })
+
+  it('문제 구간에 소제목 "문제"가 또 나오지 않는다 (2026-12-21 지영님 요청)', () => {
+    expect(body('문제')).not.toContain('<h3>문제</h3>')
+    expect(body('문제')).toContain('<h3>배경</h3>')
+  })
+
+  it('글에 쓴 그림은 모두 파일이 있고 설명(alt)이 있다', () => {
+    const imgs = [...visible.matchAll(/<img [^>]*>/g)].map(m => m[0])
+    expect(imgs.length).toBeGreaterThan(0)
+    for (const img of imgs) {
+      const src = img.match(/src="([^"]+)"/)?.[1] ?? ''
+      expect(existsSync(`public${src}`), src).toBe(true)
+      expect(img).toMatch(/alt="[^"]+"/)
+    }
+  })
+
+  it('측정하지 않은 결과는 측정하지 못했다고 밝힌다', () => {
+    expect(body('결과')).toContain('아직 측정하지 못함')
+  })
+
+  it('나이 구간의 물결표(~)가 취소선으로 바뀌지 않는다', () => {
+    expect(visible).not.toContain('<del>')
+    expect(body('문제')).toContain('14~15 / 16~18 / 19~24세')
+  })
+})
