@@ -175,8 +175,12 @@ describe('라스트원 케이스 글 (시안을 최종으로)', () => {
     expect(concept).not.toContain('그림 자리')
   })
 
-  it('구간은 문제 → 컨셉 → 과정 → 결과 → 링크 순서다 (배운 점은 2026-12-20 지영님이 시안에서 뺌)', () => {
-    expect(doc.sections.map(s => s.title)).toEqual(['문제', '컨셉', '과정', '결과', '링크'])
+  it('구간은 문제 → 컨셉 → 과정 → 결과 → 배운 점 → 링크 순서다 (배운 점은 12-20에 뺐다가 2026-12-22 지영님 답으로 다시 넣음)', () => {
+    expect(doc.sections.map(s => s.title)).toEqual(['문제', '컨셉', '과정', '결과', '배운 점', '링크'])
+  })
+
+  it('배운 점은 지영님 답(스토리보드, 프롬프트 규칙, AI가 나에게 질문하게 하기)으로 쓴다', () => {
+    for (const word of ['스토리보드', '프롬프트 규칙', '다음에 할 일']) expect(body('배운 점')).toContain(word)
   })
 
   it('링크를 뺀 구간은 모두 요점 한 문장(인용문)으로 시작한다', () => {
@@ -253,8 +257,13 @@ describe('Steply 케이스 글', () => {
   const body = (title: string) => doc.sections.find(s => s.title === title)?.blocks.map(b => b.html).join('') ?? ''
   const visible = doc.sections.flatMap(s => s.blocks.map(b => b.html.replace(/<!--[\s\S]*?-->/g, ''))).join('')
 
-  it('구간은 문제 → 컨셉 → 과정 → 결과 → 링크 순서다 (배운 점은 지영님이 뺌)', () => {
-    expect(doc.sections.map(s => s.title)).toEqual(['문제', '컨셉', '과정', '결과', '링크'])
+  it('구간은 문제 → 컨셉 → 과정 → 결과 → 배운 점 → 링크 순서다 (배운 점은 2026-12-22 지영님 확인으로 넣음)', () => {
+    expect(doc.sections.map(s => s.title)).toEqual(['문제', '컨셉', '과정', '결과', '배운 점', '링크'])
+  })
+
+  it('배운 점은 외부 데이터가 멈출 때를 다루고, 다음에 할 일은 하나다', () => {
+    expect(body('배운 점')).toContain('외부 데이터를 가져다 쓰는 서비스는')
+    expect(body('배운 점').match(/다음에 할 일/g)).toHaveLength(1)
   })
 
   it('링크를 뺀 구간은 모두 요점 한 문장(인용문)으로 시작한다', () => {
