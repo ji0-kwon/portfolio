@@ -38,6 +38,11 @@ describe('sceneAt', () => {
     expect(s.wave).toBeGreaterThan(0)
     expect(s.wave).toBeLessThan(1)
   })
+  it('파도는 0.04에서 밀려오기 시작해 0.64에 다 지나간다 (2026-12-22 지영님 C안: 넓혀서 천천히 보이게)', () => {
+    expect(sceneAt(0.04).wave).toBe(0)
+    expect(sceneAt(0.34).wave).toBeCloseTo(0.5)
+    expect(sceneAt(0.64).wave).toBe(1)
+  })
   it('두 번째 문구: 같은 자리에 키워드와 뜻, 서서 타는 서퍼', () => {
     expect(sceneAt(0.68)).toMatchObject({ first: 0, keywords: 1, meanings: 1, ride: 1, wave: 1 })
   })

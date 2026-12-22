@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { tracks, valueAt } from './scene'
 import {
+  FIRST_STEP_RESPONSE,
   STOPS,
   SWIPE_MIN,
   WHEEL_RESPONSE,
+  stepResponse,
   decide,
   nearestStop,
   nearly,
@@ -66,6 +69,33 @@ describe('휠·키보드로 넘길 때 바로 반응한다 (12-21 지영님 요�
   it('0.4초면 거의 다 도착한다 (90% 넘게)', () => expect(moved(0.4)).toBeGreaterThan(0.9))
   it('지나쳤다 돌아오지 않는다', () => {
     for (let t = 0.05; t < 2; t += 0.05) expect(moved(t)).toBeLessThanOrEqual(1)
+  })
+
+  describe('첫 화면 ↔ 키워드 장면은 파도가 보이게 조금 느리게 (2026-12-22 지영님 C안: 파도가 너무 빨리 지나감)', () => {
+    it('첫 넘김(내려갈 때, 되돌아올 때)만 FIRST_STEP_RESPONSE, 나머지는 WHEEL_RESPONSE', () => {
+      expect(FIRST_STEP_RESPONSE).toBe(0.8)
+      expect(stepResponse(0, STOPS[1])).toBe(FIRST_STEP_RESPONSE)
+      expect(stepResponse(STOPS[1], 0)).toBe(FIRST_STEP_RESPONSE)
+      expect(stepResponse(STOPS[1], 1)).toBe(WHEEL_RESPONSE)
+      expect(stepResponse(1, STOPS[1])).toBe(WHEEL_RESPONSE)
+    })
+    it('첫 스크롤에서 파도가 0.45초 넘게 지나가고, 0.7초 안에 키워드 장면에 거의 닿는다', () => {
+      const to = STOPS[1]
+      let x = 0
+      let v = 0
+      let waveIn = NaN
+      let waveOut = NaN
+      let nearlyThere = NaN
+      for (let t = 0.004; t < 2; t += 0.004) {
+        ;({ x, v } = springStep(x, v, to, 0.004, stepResponse(0, to)))
+        const w = valueAt(tracks.wave, x)
+        if (Number.isNaN(waveIn) && w > 0) waveIn = t
+        if (Number.isNaN(waveOut) && w >= 1) waveOut = t
+        if (Number.isNaN(nearlyThere) && x >= to * 0.95) nearlyThere = t
+      }
+      expect(waveOut - waveIn).toBeGreaterThan(0.45)
+      expect(nearlyThere).toBeLessThan(0.7)
+    })
   })
 
   describe('nearly (앞 넘김이 거의 다 왔는지: 남은 거리가 20% 이하)', () => {

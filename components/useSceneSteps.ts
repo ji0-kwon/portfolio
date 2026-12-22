@@ -4,7 +4,6 @@ import { useEffect, type RefObject } from 'react'
 import { clamp01 } from '@/lib/motion'
 import {
   SPRING_RESPONSE,
-  WHEEL_RESPONSE,
   decide,
   nearestStop,
   nearly,
@@ -13,6 +12,7 @@ import {
   rubberband,
   settled,
   springStep,
+  stepResponse,
   swipeTarget,
   wheelAction,
 } from '@/lib/steps'
@@ -104,7 +104,8 @@ export function useSceneSteps(sectionRef: RefObject<HTMLElement | null>) {
     /** 휠·키보드: 장면 to로 넘긴다. 넘기던 중이면 그 속도를 이어서 간다 */
     const stepTo = (to: number) => {
       const { start, end } = bounds()
-      springTo(start + to * (end - start), anim !== 0 ? sv : 0, WHEEL_RESPONSE)
+      // 첫 화면 ↔ 키워드 장면은 파도가 보이게 조금 느리게 (2026-12-22 지영님 C안)
+      springTo(start + to * (end - start), anim !== 0 ? sv : 0, stepResponse(progress(window.scrollY, start, end), to))
     }
 
     const stop = () => {

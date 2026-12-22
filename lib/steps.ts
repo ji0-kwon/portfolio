@@ -39,6 +39,16 @@ export function decide(y: number, start: number, end: number, delta: number): { 
 /** 휠·키보드 넘김의 스프링 빠르기(초). 0.1초 만에 3분의 1, 0.4초면 거의 다 간다 */
 export const WHEEL_RESPONSE = 0.5
 
+/** 첫 화면 ↔ 키워드 장면 넘김만 조금 느리게(초). 파도가 지나가는 게 보이게 (2026-12-22 지영님 C안) */
+export const FIRST_STEP_RESPONSE = 0.8
+
+/** 진행 from에서 장면 to로 휠·키보드로 넘길 때의 스프링 빠르기. 첫 화면과 키워드 장면 사이만 느리게 */
+export function stepResponse(from: number, to: number, stops = STOPS): number {
+  const lo = Math.min(from, to)
+  const hi = Math.max(from, to)
+  return lo < stops[1] - NEAR && hi <= stops[1] + NEAR ? FIRST_STEP_RESPONSE : WHEEL_RESPONSE
+}
+
 /** 넘기던 장면이 거의 다 왔는지 (남은 거리가 전체의 20% 이하). from → aim으로 가는 중 지금 y */
 export function nearly(y: number, from: number, aim: number): boolean {
   return Math.abs(aim - y) <= Math.abs(aim - from) * 0.2
