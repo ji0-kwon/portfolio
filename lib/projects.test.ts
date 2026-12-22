@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { projects, getProject } from './projects'
 
 describe('projects', () => {
@@ -49,6 +49,19 @@ describe('projects', () => {
       expect(p.images?.length).toBeGreaterThan(0)
       for (const src of p.images ?? []) expect(existsSync(`public${src}`)).toBe(true)
       expect(p.summary).not.toContain('자리')
+    }
+  })
+  it('열리는 케이스의 그림은 Vercel 배포 제외 목록(.vercelignore)에 걸리지 않는다 (2026-12-22: 스틸스팟을 다시 열 때 못 풀어서 그림 12장이 404)', () => {
+    const ignored = existsSync('.vercelignore')
+      ? readFileSync('.vercelignore', 'utf8').split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'))
+      : []
+    for (const p of projects.filter(p => p.ready)) {
+      const body = readFileSync(`content/${p.file}`, 'utf8')
+      const srcs = [...(p.images ?? []), ...(p.thumb ? [p.thumb.src] : []), ...(body.match(/\/images\/[^\s"')]+/g) ?? [])]
+      for (const src of srcs) {
+        const file = `public${src}`
+        for (const rule of ignored) expect(file === rule || file.startsWith(`${rule.replace(/\/$/, '')}/`), `${p.slug}: ${src} ← ${rule}`).toBe(false)
+      }
     }
   })
 })
